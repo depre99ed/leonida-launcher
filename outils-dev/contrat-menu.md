@@ -69,3 +69,32 @@ vit dans `fiches\t2.json` côté launcher (nom FR/EN, explication FR/EN, valeurs
 défaut, « au prochain lancement », catégorie). Le runner en garde une copie
 compilée (même contenu) pour son menu ; un test vérifie qu'elles restent
 identiques (clés et valeurs).
+
+## Panneau F9 (réglages gardés dans `<données>\7952987A\menu_style.ini`)
+
+Écrits par le menu F10 du runner, lus et modifiables aussi par le launcher
+(onglet Réglages, jeu fermé). Format `clé = valeur`, une clé absente = défaut.
+
+| Clé | Valeurs | Défaut |
+|---|---|---|
+| `perf_overlay` | `mini` (allumé) ou absent (éteint) | éteint |
+| `panel_corner` | `top-left`, `top-center`, `top-right`, `middle-left`, `center`, `middle-right`, `bottom-left`, `bottom-center`, `bottom-right` | `top-left` |
+| `panel_x`, `panel_y` | décalage en pixels à 1080p, entiers signés | `0` |
+| `panel_scale` | `50` à `200` par pas de 10 | `100` |
+| `panel_items` | liste séparée par des virgules, dans l'ordre d'affichage : `fps`, `fg`, `ms`, `low1`, `gpu`, `watts`, `vram`, `gpu_temp`, `cpu`, `ram`, `clock`, `session` | `fps,fg,ms,low1,gpu,watts,vram` |
+| `panel_bg` | `none` ou une couleur `#RRGGBB` | `#16181d` |
+| `panel_bg_opacity` | `0` à `100` | `85` |
+| `panel_text` | une couleur `#RRGGBB` | `#f2f3f5` |
+
+Palette proposée (mêmes couleurs dans le menu et le launcher) : blanc
+`#f2f3f5`, gris `#9aa0a6`, noir `#0b0b0c`, gris foncé `#16181d`, rose
+`#ff3d8b`, rouge `#f05d5e`, orange `#ff8a3d`, jaune `#e8b54a`, vert
+`#4cc38a`, cyan `#3dd6e8`, bleu `#4c8dff`, violet `#a970ff` ; plus un code
+libre `#RRGGBB`.
+
+## Nom du programme du runner
+
+À partir de T2's Daddy 1.2.3-t2.2, le programme s'appelle `bin\T2sDaddy.exe`
+(plus `larp.exe`). Le launcher prend `T2sDaddy.exe` s'il existe, sinon
+`larp.exe` (autres runners et anciennes versions), partout : lancement, suivi
+du processus, tests, diagnostic, préparation des shaders.

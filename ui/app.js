@@ -342,27 +342,68 @@ function corpsHistorique() {
 function vueReglages() {
   const r = ra();
   const v = S.reg.runner === r?.id ? S.reg.vue : null;
-  const sous = [['essentiels', 'Essentiels'], ['lancement', 'Lancement'], ['avance', 'Avancé'], ['presets', 'Presets'], ['historique', 'Historique']];
+  if (S.reg.sous === 'f9' && v && !v.t2) S.reg.sous = 'essentiels';   // runner sans panneau F9
+  const sous = [['essentiels', 'Essentiels'], ['lancement', 'Lancement'], ['avance', 'Avancé'], ...(v && v.t2 ? [['f9', 'Panneau F9']] : []), ['presets', 'Presets'], ['historique', 'Historique']];
   const nav = `<div class="sous-nav">${sous.map(([id, l]) =>
     `<button data-a="sousReg" data-s="${id}" data-k="sr-${id}" aria-current="${S.reg.sous === id}">${l}</button>`).join('')}</div>`;
   let corps;
   if (!r) corps = vide('Aucun runner', 'Ajoute un runner dans l\'onglet Runners.');
   else if (S.reg.sous === 'presets') corps = corpsPresets();
+  else if (S.reg.sous === 'f9') corps = corpsPanneau();
   else if (!v) corps = `<div class="vide">Lecture des réglages…</div>`;
   else corps = ({ essentiels: corpsEssentiels, lancement: corpsLancement, avance: corpsAvance, historique: corpsHistorique })[S.reg.sous](v);
-  const verrou = v && v.verrou && S.reg.sous !== 'historique' && S.reg.sous !== 'presets'
+  const verrou = v && v.verrou && !['historique', 'presets', 'f9'].includes(S.reg.sous)
     ? `<div class="bandeau">${ic('cadenas')}<span>Le jeu tourne : les réglages sont en lecture seule jusqu'à sa fermeture.</span></div>` : '';
   const n = S.reg.brouillon.size;
-  const barre = n && S.reg.sous !== 'historique' && S.reg.sous !== 'presets'
+  const barre = n && !['historique', 'presets', 'f9'].includes(S.reg.sous)
     ? `<div class="barre-appliquer"><span class="compte">${plur(n, 'changement')} non ${n > 1 ? 'appliqués' : 'appliqué'}</span>
         <button class="btn discret" data-a="annulerBrouillon" data-k="ab">Annuler</button>
         <button class="btn principal" data-a="appliquer" data-k="ap" ${v && v.verrou ? 'disabled' : ''}>Appliquer</button></div>` : '';
   return `<section class="page">
     <div class="page-tete"><h1>Réglages</h1><div class="meta">${esc(nomRunner(r))}${r && r.preset ? ` · preset ${esc(r.preset)}` : ''}</div></div>
+    ${r ? barrePresets(r) : ''}
     <div class="page-corps"><div>${nav}</div>
       <div class="colonne"><div class="defile" data-defile="reg-${S.reg.sous}">${verrou}${corps}${barre}</div></div>
     </div>
   </section>`;
+}
+
+/* ===================== barre des presets (en haut de Réglages) ===================== */
+// Toujours visible, quelle que soit la sous-section : preset actuel, appliquer un profil ou une config, enregistrer, gérer.
+function barrePresets(r) {
+  const L = S.pre.runner === r.id ? S.pre.liste : null;
+  if (!L && !S.pre.enCours) {
+    S.pre.enCours = true;
+    setTimeout(() => rechargerPresets().catch(() => { }).finally(() => { S.pre.enCours = false; }), 0);
+  }
+  const actif = L ? L.find(p => p.actif) : null;
+  const nom = actif ? actif.nom : r.preset || null;
+  return `<div class="barre-presets">
+    <div class="bp-actuel"><span class="bp-etiquette">Preset actuel</span><span class="bp-nom">${nom ? esc(nom) : 'Personnalisé'}</span></div>
+    <button class="liste" data-a="menuPresets" data-k="bp-liste" ${L && !S.jeu.enCours ? '' : 'disabled'} ${S.jeu.enCours ? 'title="Ferme le jeu pour charger un preset."' : ''}><span>Appliquer un preset</span>${ic('bas', 14)}</button>
+    <button class="btn second petit" data-a="enregistrerPreset" data-k="bp-enreg" ${L ? '' : 'disabled'}>Enregistrer</button>
+    <button class="btn discret petit" data-a="gererPresets" data-k="bp-gerer" ${surPresets() ? 'disabled' : ''}>Gérer</button>
+  </div>`;
+}
+
+async function appliquerPresetBarre(id) {
+  const r = ra();
+  const p = (S.pre.liste || []).find(x => x.id === id);
+  if (!r || !p) return;
+  await essayer(async () => {
+    const a = await rpc('presets.apercu', { runner: r.id, id });
+    if (!a.changements.length) { toast("Rien ne change : c'est déjà ta config actuelle."); return; }
+    const rep = await dialogue({
+      titre: `Appliquer « ${p.nom} » ?`, texte: `${plur(a.changements.length, 'réglage change', 'réglages changent')}. Retour possible dans l'historique.`,
+      html: `<div class="diff diff-dialogue">${a.changements.map(ligneDiff).join('')}</div>`, large: true,
+      boutons: [{ l: 'Annuler' }, { l: 'Appliquer', cls: 'principal', v: 'ok', defaut: true }],
+    });
+    if (!rep) return;
+    const n = await rpc('presets.charger', { runner: r.id, id });
+    toast(`« ${p.nom} » chargé : ${plur(n, 'réglage changé', 'réglages changés')}.`, 'ok');
+    S.pre.choix = id; S.pre.apercu = null; S.reg.vue = null;
+    await rechargerInit(); await rechargerPresets(); await rechargerReglages();
+  });
 }
 
 /* ===================== presets ===================== */
@@ -551,6 +592,7 @@ async function charger(o) {
       if (S.reg.runner !== r.id || !S.reg.vue || S.reg.vue.t2) await rechargerReglages();
       if (S.reg.sous === 'historique') await rechargerHisto();
       if (S.reg.sous === 'presets') await chargerPresets();
+      if (S.reg.sous === 'f9') await chargerPanneau();
     } else if (o === 'tests') {
       await chargerTests();
     }
@@ -589,7 +631,7 @@ async function rechargerPresets() {
   S.pre.runner = r.id;
   S.pre.liste = l;
   if (S.pre.choix && !l.some(p => p.id === S.pre.choix)) S.pre.choix = null;
-  if (surPresets() || S.onglet === 'tests') rendre();
+  if (S.onglet === 'reglages' || S.onglet === 'tests') rendre();
 }
 async function rechargerApercu() {
   const r = ra();
@@ -625,7 +667,7 @@ function ouvrirMenu(ancre, items, choix) {
   fermerCouche();
   const c = $('#couche');
   c.dataset.retour = ancre.dataset.k || '';
-  c.innerHTML = `<div class="menu" role="menu">${items.map((it, i) => it.sep ? '<hr>' :
+  c.innerHTML = `<div class="menu" role="menu">${items.map((it, i) => it.sep ? '<hr>' : it.titre ? `<div class="menu-titre">${esc(it.titre)}</div>` :
     `<button role="menuitem" data-i="${i}" ${it.desactive ? 'disabled' : ''}><span>${esc(it.l)}${it.sous ? `<span class="sous"> · ${esc(it.sous)}</span>` : ''}</span>
       <span class="coche">${it.coche ? ic('coche', 14) : ''}</span></button>`).join('')}</div>`;
   const menu = c.firstElementChild;
@@ -737,6 +779,7 @@ const ACTIONS = {
   sousReg: el => {
     S.reg.sous = el.dataset.s;
     if (S.reg.sous === 'historique') { S.reg.histo = null; essayer(rechargerHisto); }
+    if (S.reg.sous === 'f9') essayer(chargerPanneau);
     if (S.reg.sous === 'presets') essayer(chargerPresets);
     else if (!S.reg.vue && ra()) essayer(rechargerReglages);
     rendre();
@@ -781,6 +824,17 @@ const ACTIONS = {
     });
   },
 
+  menuPresets: el => {
+    const L = S.pre.liste || [];
+    const profils = L.filter(p => p.type === 'profil'), configs = L.filter(p => p.type === 'config');
+    const ligne = p => ({ l: p.nom, id: p.id, coche: p.actif });
+    ouvrirMenu(el, [
+      { titre: 'Profils prêts' }, ...profils.map(ligne),
+      { sep: true },
+      { titre: 'Mes configs' }, ...(configs.length ? configs.map(ligne) : [{ l: 'Aucune config enregistrée.', desactive: true }]),
+    ], it => appliquerPresetBarre(it.id));
+  },
+  gererPresets: () => { S.reg.sous = 'presets'; essayer(chargerPresets); rendre(); },
   choisirPreset: el => { S.pre.choix = el.dataset.id; S.pre.apercu = null; rendre(); essayer(rechargerApercu); },
   chargerPreset: () => essayer(async () => {
     const r = ra();

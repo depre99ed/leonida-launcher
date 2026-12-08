@@ -80,7 +80,7 @@ sealed class Manifeste
             while (n.Count < 3) n.Add("0");
             s = s.Replace("{version3}", string.Join('.', n.Take(3)), StringComparison.OrdinalIgnoreCase);
         }
-        return Environment.ExpandEnvironmentVariables(s);
+        return Programme.Choisir(Environment.ExpandEnvironmentVariables(s));
     }
 
     public FichierReglages Fichier(string id) => Fichiers?.FirstOrDefault(f => f.Id == id);
@@ -176,7 +176,8 @@ sealed class Manifeste
         string dossier;
         try { dossier = Path.GetFullPath(X(Processus.Dossier)).TrimEnd('\\') + "\\"; } catch { return null; }
         Process trouve = null;
-        foreach (var p in Process.GetProcessesByName(Processus.Nom))
+        var nomProc = Programme.NomProcessus(Processus.Nom, dossier);
+        foreach (var p in Process.GetProcessesByName(nomProc))
         {
             var chemin = trouve == null ? Natif.CheminProcessus(p.Id) : null;
             if (chemin != null && chemin.StartsWith(dossier, StringComparison.OrdinalIgnoreCase)) trouve = p;
@@ -196,7 +197,7 @@ sealed class Manifeste
     Dictionary<string, string> EnvLarp(out string exe, out string arguments, IDictionary<string, string> lancementPlus = null, IDictionary<string, string> optionsPlus = null)
     {
         var inst = X(Installation);
-        exe = Path.Combine(inst, "bin", "larp.exe");
+        exe = Programme.Choisir(Path.Combine(inst, "bin", "larp.exe"));
         var bin = Path.GetDirectoryName(exe);
         var options = KvIni.Lire(Path.Combine(inst, "options.ini"));
         Surcharger(options, optionsPlus);
@@ -291,7 +292,7 @@ sealed class Manifeste
             env = EnvLarp(out var exe, out var arguments);
             Sauv.AjouterEnv(env, this);
             if (EstT2) T2.AjouterEnv(env, this);
-            if (!File.Exists(exe)) throw new FileNotFoundException("larp.exe introuvable : " + exe);
+            if (!File.Exists(exe)) throw new FileNotFoundException(Path.GetFileName(exe) + " introuvable : " + exe);
             Directory.CreateDirectory(env["LARP_CACHE_DIR"]);
             Directory.CreateDirectory(env["LARP_DATA_DIR"]);
             // Sortie du jeu écrite directement dans logs\play.log (comme launch.ps1) : le jeu ne dépend pas du launcher.
@@ -396,11 +397,38 @@ static class Registre
         JsonSerializer.Deserialize<Manifeste>(JsonSerializer.Serialize(m, Json.Options), Json.Options);
 }
 
+// Programme du runner : bin\T2sDaddy.exe à partir de T2's Daddy 1.2.3-t2.2, sinon bin\larp.exe.
+static class Programme
+{
+    public const string Ancien = "larp.exe", Nouveau = "T2sDaddy.exe";
+
+    // Chemin se terminant par \larp.exe : prend T2sDaddy.exe à côté s'il existe.
+    public static string Choisir(string chemin)
+    {
+        if (string.IsNullOrEmpty(chemin) || !chemin.EndsWith("\\" + Ancien, StringComparison.OrdinalIgnoreCase)) return chemin;
+        try
+        {
+            var autre = chemin[..^Ancien.Length] + Nouveau;
+            if (File.Exists(autre)) return autre;
+        }
+        catch { }
+        return chemin;
+    }
+
+    // Nom de processus (sans .exe) : « larp » devient « T2sDaddy » si ce programme est dans le dossier.
+    public static string NomProcessus(string nom, string dossier)
+    {
+        if (!string.Equals(nom, "larp", StringComparison.OrdinalIgnoreCase) || string.IsNullOrEmpty(dossier)) return nom;
+        try { if (File.Exists(Path.Combine(dossier, Nouveau))) return "T2sDaddy"; } catch { }
+        return nom;
+    }
+}
+
 static class Garde
 {
     public static bool JeuEnCours(IEnumerable<Manifeste> runners)
     {
-        var noms = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "larp" };
+        var noms = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "larp", "T2sDaddy" };
         foreach (var r in runners) if (!string.IsNullOrEmpty(r.Processus?.Nom)) noms.Add(r.Processus.Nom);
         foreach (var n in noms)
         {
@@ -434,7 +462,7 @@ static class Detection
                 Outils = new() { new Outil { Nom = "Ancien launcher (mises à jour)", Chemin = @"{dossier}\" + nom } },
             }, "Installation LARP Launcher : lancement, réglages et presets reconnus.");
 
-        if (nom.Equals("larp.exe", StringComparison.OrdinalIgnoreCase) && Path.GetFileName(dir).Equals("bin", StringComparison.OrdinalIgnoreCase))
+        if ((nom.Equals(Programme.Ancien, StringComparison.OrdinalIgnoreCase) || nom.Equals(Programme.Nouveau, StringComparison.OrdinalIgnoreCase)) && Path.GetFileName(dir).Equals("bin", StringComparison.OrdinalIgnoreCase))
         {
             var inst = Path.GetDirectoryName(dir);
             if (File.Exists(Path.Combine(inst, "BUILD.txt")))

@@ -73,7 +73,7 @@ sealed partial class Hote
                 if (Garde.JeuEnCours(Runners)) throw new InvalidOperationException(Langue.T("Ferme le jeu avant de régler la réserve de shaders.", "Close the game before setting the shader heap."));
                 if (!int.TryParse(param, out var mb) || (mb != 1024 && mb != 2048)) throw new InvalidDataException("Valeur invalide (1024 ou 2048 attendu).");
                 var exe = Diagnostic.ExeMoteur(r);
-                if (string.IsNullOrEmpty(exe) || !File.Exists(exe)) throw new FileNotFoundException(Langue.T("larp.exe est introuvable : ", "larp.exe was not found: ") + exe);
+                if (string.IsNullOrEmpty(exe) || !File.Exists(exe)) throw new FileNotFoundException(Langue.T("Le programme du runner est introuvable : ", "The runner program was not found: ") + exe);
                 var psi = new ProcessStartInfo(exe, $"nv-profile --mb {mb}")
                 {
                     UseShellExecute = true, Verb = "runas", WorkingDirectory = Path.GetDirectoryName(exe), WindowStyle = ProcessWindowStyle.Minimized,

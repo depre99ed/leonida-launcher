@@ -57,6 +57,14 @@ window.MAQUETTE = (() => {
     };
   }
 
+  // Panneau F9 simulé (menu_style.ini du runner) : ?f9=defaut (fichier absent), ?f9=sombre.
+  const f9 = { actif: true, coin: 'top-left', x: 0, y: 0, echelle: 100, items: ['fps', 'fg', 'ms', 'low1', 'gpu', 'watts', 'vram'], fond: '#16181d', opacite: 85, texte: '#f2f3f5' };
+  if (q.get('f9') === 'bas') Object.assign(f9, { coin: 'bottom-right', x: -24, y: -16, echelle: 120, items: ['fps', 'ms', 'gpu_temp', 'ram', 'clock'], fond: 'none', texte: '#4cc38a' });
+  const panneau = () => ({
+    dispo: true, verrou: !!q.get('jeu'), existe: q.get('f9') !== 'defaut', runner: 'larp-optimisee',
+    chemin: 'D:\Games\LARP Launcher - Test\Larp\data\7952987A\menu_style.ini', ...JSON.parse(JSON.stringify(f9)),
+  });
+
   async function rpc(m, p) {
     switch (m) {
       case 'init': {
@@ -83,7 +91,7 @@ window.MAQUETTE = (() => {
         if (q.get('flou')) { const s = document.createElement('style'); s.textContent = '#fond .art { filter: blur(' + q.get('flou') + 'px) saturate(1.05); transform: scale(1.12); }'; document.head.appendChild(s); }
         i.langue = q.get('lang') || localStorage.getItem('langue') || i.langue;
         if (q.get('bienvenue') === 'vide') { i.runners = []; i.dossierJeu = null; i.actif = null; }
-        if (q.get('defaut')) i.runnerDefaut = { nom: 'LARP optimisée', depot: 'depre99ed/larp' };
+        if (q.get('defaut')) i.runnerDefaut = { nom: "T2's Daddy", depot: 'depre99ed/t2s-daddy' };
         if (q.get('bienvenue') === 'jeu') { i.runners = []; i.actif = null; }
         if (q.get('bienvenue') === 'vide') i.fond = false;
         if (q.get('majlauncher')) i.majLauncher = { version: '1.1.0', nom: 'launcher-portable.zip' };
@@ -95,6 +103,13 @@ window.MAQUETTE = (() => {
       case 'langue.choisir': localStorage.setItem('langue', p.langue); return rpc('init', {});
       case 'reglages.lire': {
         if (q.get('t2')) return vueT2(); const v = await lire('reglages-' + (p.runner || actif)); v.verrou = !!q.get('jeu'); return v; }
+      case 'panneau.lire': return panneau();
+      case 'panneau.ecrire': {
+        const { runner, ...v } = p;
+        if (q.get('jeu')) throw new Error('Le jeu tourne : ferme-le avant de changer les réglages (le menu F10 réécrit ces fichiers).');
+        Object.assign(f9, v);
+        return panneau();
+      }
       case 'presets.lister': return lire('presets-' + (p.runner || actif));
       case 'presets.apercu': return lire(`apercu-${p.runner || actif}-${p.id.replace(':', '-')}`).catch(() => ({ id: p.id, changements: [] }));
       case 'historique.lister': if (q.get('t2')) return [];

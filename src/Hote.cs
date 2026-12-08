@@ -236,6 +236,8 @@ sealed partial class Hote
                 if (n > 0) { Etat.PresetActif.Remove(r.Id); Etat.Sauver(); }
                 return n;
             }
+            case "panneau.lire": { var r = R(); return PanneauF9.Vue(r, Runners); }
+            case "panneau.ecrire": { var r = R(); return PanneauF9.Ecrire(r, p, Runners); }
             case "historique.lister": return Reglages.Historique(R());
             case "historique.restaurer":
             {

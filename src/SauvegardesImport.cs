@@ -139,7 +139,7 @@ static class ImportSauv
                 var (d, p) = file.Dequeue();
                 visites++;
                 EssayerBase(d);
-                foreach (var exe in new[] { "larp.exe", "victory.exe", "darner.exe" })
+                foreach (var exe in new[] { "larp.exe", "T2sDaddy.exe", "victory.exe", "darner.exe" })
                     if (File.Exists(Path.Combine(d, exe)))
                     {
                         var parent = Directory.GetParent(d)?.FullName;

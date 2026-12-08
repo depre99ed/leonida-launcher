@@ -2,7 +2,8 @@
 #   dist\<Nom>-<version>-portable.zip  et  dist\<Nom>-<version>-setup.exe
 # Le nom, l'icône et les dépôts GitHub sont ceux de la version publique (pas ceux de la copie
 # personnelle). Le .NET est inclus : rien d'autre à installer chez le joueur.
-# Usage : powershell -ExecutionPolicy Bypass -File outils-dev\publier.ps1 [-Depot proprio/launcher] [-RunnerNom "T2's Daddy" -RunnerDepot proprio/larp]
+# Usage : powershell -ExecutionPolicy Bypass -File outils-dev\publier.ps1 [-Depot proprio/launcher] [-RunnerNom "T2's Daddy" -RunnerDepot depre99ed/t2s-daddy]
+# Archive du runner publiée sur ce dépôt : t2s-daddy-v1.2.3-t2.2-windows-FULL.zip (FULL gardé pour que le sélecteur la préfère).
 param(
     [string]$Nom = 'Leonida Launcher',
     [string]$Icone = (Join-Path (Split-Path $PSScriptRoot -Parent) 'marque\leonida.ico'),

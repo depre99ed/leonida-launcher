@@ -222,15 +222,16 @@ static class Installation
     }
 
     // ---------------------------------------------------------------- détection
-    // Trouve ce qui a été installé : une installation LARP (bin\larp.exe) ou un programme.
+    // Trouve ce qui a été installé : une installation LARP (bin\T2sDaddy.exe ou bin\larp.exe) ou un programme.
     public static (Manifeste m, string texte) Reconnaitre(string dossier, string nomPropose, Origine o)
     {
         // Un seul dossier à la racine de l'archive : on descend dedans.
         var racine = dossier;
         while (Directory.GetFiles(racine).Length == 0 && Directory.GetDirectories(racine).Length == 1) racine = Directory.GetDirectories(racine)[0];
 
-        var larp = Directory.GetFiles(racine, "larp.exe", SearchOption.AllDirectories)
-            .Where(f => Path.GetFileName(Path.GetDirectoryName(f)).Equals("bin", StringComparison.OrdinalIgnoreCase))
+        var larp = Directory.GetFiles(racine, "*.exe", SearchOption.AllDirectories)
+            .Where(f => (Path.GetFileName(f).Equals(Programme.Nouveau, StringComparison.OrdinalIgnoreCase) || Path.GetFileName(f).Equals(Programme.Ancien, StringComparison.OrdinalIgnoreCase))
+                && Path.GetFileName(Path.GetDirectoryName(f)).Equals("bin", StringComparison.OrdinalIgnoreCase))
             .OrderBy(f => f.Length).FirstOrDefault();
         if (larp != null)
         {

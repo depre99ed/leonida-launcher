@@ -281,7 +281,7 @@ static class Diagnostic
         if (r == null) return null;
         var m = r.MoteurTest();
         if (m != null) return m.Value.exe;
-        return r.EstLarp ? Path.Combine(r.X(r.Installation) ?? "", "bin", "larp.exe") : r.X(r.Exe);
+        return r.EstLarp ? Programme.Choisir(Path.Combine(r.X(r.Installation) ?? "", "bin", "larp.exe")) : r.X(r.Exe);
     }
 
     // Programme absent : en général l'antivirus l'a mis en quarantaine (larp.exe est signalé à tort).
