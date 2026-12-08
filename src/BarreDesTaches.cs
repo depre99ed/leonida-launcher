@@ -2,7 +2,7 @@ using System.Runtime.InteropServices;
 using System.Runtime.InteropServices.ComTypes;
 using System.Text;
 
-namespace LauncherGTA6;
+namespace Leonida;
 
 // Un seul bouton dans la barre des tâches pour le launcher et le jeu : le même identifiant
 // d'application (AppUserModelID) pour le processus du launcher, pour le jeu (LARP_APP_ID, lu par
@@ -51,7 +51,20 @@ static class BarreDesTaches
             fichier.Load(lnk, 2);                                   // STGM_READWRITE
             var cible = new StringBuilder(1024);
             lien.GetPath(cible, cible.Capacity, IntPtr.Zero, 0);
-            if (!string.Equals(Path.GetFullPath(cible.ToString().Length == 0 ? "." : cible.ToString()), Path.GetFullPath(exe), StringComparison.OrdinalIgnoreCase)) return;
+            string visee = Path.GetFullPath(cible.ToString().Length == 0 ? "." : cible.ToString());
+            bool ancienne = string.Equals(visee, Path.Combine(Path.GetDirectoryName(Path.GetFullPath(exe)), Heritage.Exe), StringComparison.OrdinalIgnoreCase);
+            if (!ancienne && !string.Equals(visee, Path.GetFullPath(exe), StringComparison.OrdinalIgnoreCase)) return;
+            // Raccourci d'une version 1.0.x : il vise l'ancien exe, on le fait viser le nouveau.
+            if (ancienne)
+            {
+                lien.SetPath(exe);
+                var icone = new StringBuilder(1024);
+                lien.GetIconLocation(icone, icone.Capacity, out int indice);
+                if (icone.Length == 0 || icone.ToString().EndsWith(Heritage.Exe, StringComparison.OrdinalIgnoreCase)) lien.SetIconLocation(exe, 0);
+                else lien.SetIconLocation(icone.ToString(), indice);
+                fichier.Save(null, true);
+                Journal.Ecrire($"Raccourci « {Path.GetFileName(lnk)} » : il vise maintenant {Path.GetFileName(exe)}.");
+            }
 
             var store = (IPropertyStore)lien;
             var cle = CleAppId;
@@ -81,11 +94,28 @@ static class BarreDesTaches
 
     [ComImport, Guid("00021401-0000-0000-C000-000000000046")] class CShellLink { }
 
-    // Seule la première méthode est appelée : les suivantes n'ont pas besoin d'être déclarées.
+    // Toutes les méthodes sont déclarées, dans l'ordre de l'interface Windows.
     [ComImport, InterfaceType(ComInterfaceType.InterfaceIsIUnknown), Guid("000214F9-0000-0000-C000-000000000046")]
     interface IShellLinkW
     {
         void GetPath([Out, MarshalAs(UnmanagedType.LPWStr)] StringBuilder pszFile, int cch, IntPtr pfd, uint fFlags);
+        void GetIDList(out IntPtr ppidl);
+        void SetIDList(IntPtr pidl);
+        void GetDescription([Out, MarshalAs(UnmanagedType.LPWStr)] StringBuilder pszName, int cch);
+        void SetDescription([MarshalAs(UnmanagedType.LPWStr)] string pszName);
+        void GetWorkingDirectory([Out, MarshalAs(UnmanagedType.LPWStr)] StringBuilder pszDir, int cch);
+        void SetWorkingDirectory([MarshalAs(UnmanagedType.LPWStr)] string pszDir);
+        void GetArguments([Out, MarshalAs(UnmanagedType.LPWStr)] StringBuilder pszArgs, int cch);
+        void SetArguments([MarshalAs(UnmanagedType.LPWStr)] string pszArgs);
+        void GetHotkey(out short pwHotkey);
+        void SetHotkey(short wHotkey);
+        void GetShowCmd(out int piShowCmd);
+        void SetShowCmd(int iShowCmd);
+        void GetIconLocation([Out, MarshalAs(UnmanagedType.LPWStr)] StringBuilder pszIconPath, int cch, out int piIcon);
+        void SetIconLocation([MarshalAs(UnmanagedType.LPWStr)] string pszIconPath, int iIcon);
+        void SetRelativePath([MarshalAs(UnmanagedType.LPWStr)] string pszPathRel, uint dwReserved);
+        void Resolve(IntPtr hwnd, uint fFlags);
+        void SetPath([MarshalAs(UnmanagedType.LPWStr)] string pszFile);
     }
 
     [ComImport, InterfaceType(ComInterfaceType.InterfaceIsIUnknown), Guid("886D8EEB-8CF2-4446-8D02-CDBA1DBDCF99")]

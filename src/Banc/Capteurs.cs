@@ -1,7 +1,7 @@
 using System.Diagnostics;
 using System.Runtime.InteropServices;
 
-namespace LauncherGTA6;
+namespace Leonida;
 
 // Charge des composants, une fois par seconde : carte graphique (NVML pour NVIDIA, compteurs de
 // Windows sinon), processeur cœur par cœur, mémoire vive, part du jeu.

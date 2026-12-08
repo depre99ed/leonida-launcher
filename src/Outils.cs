@@ -4,7 +4,7 @@ using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Text.Json.Serialization;
 
-namespace LauncherGTA6;
+namespace Leonida;
 
 // Lecture et écriture JSON (UTF-8 sans BOM, écriture atomique).
 static class Json
@@ -122,6 +122,7 @@ sealed class Etat
     public string Langue;                                    // fr | en (vide : langue de Windows)
     public bool Accueilli;                                   // premier lancement terminé
     public DateTime? LauncherVerifieLe;
+    public bool ImportSauvegardesPropose;                    // l'import de sauvegardes d'un autre runner a été proposé une fois
     public Telechargeable MajLauncher;                       // nouvelle version du launcher, s'il y en a une
 
     static string Chemin => Path.Combine(Dossiers.Donnees, "etat.json");

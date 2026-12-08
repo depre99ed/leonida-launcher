@@ -36,7 +36,7 @@ const cas = [
   '3 réglages appliqués. Retour possible dans l\'historique.', '1 réglage appliqué. Retour possible dans l\'historique.',
   '2 réglages remis comme avant.', '« Qualité » chargé : 12 réglages changés.', '« Ma config » chargé : 1 réglage changé.',
   'Config « Ma config » enregistrée.', 'Remplacer « Ma config » ?', '« Ma config » mise à jour.', 'Supprimer « LARP optimisée contre Causeway » ?',
-  '2 mises à jour disponibles.', '1 mise à jour disponible.', 'Launcher GTA VI 1.1.0 est disponible.', 'Retirer LARP d\'origine 1.2.3 ?',
+  '2 mises à jour disponibles.', '1 mise à jour disponible.', 'Leonida Launcher 1.1.0 est disponible.', 'Retirer LARP d\'origine 1.2.3 ?',
   'Runner : LARP optimisée 1.2.3.',
   // tests
   'RTX 4070 · 12 Go · Intel Core i7-13700K · 32 Go de RAM', 'RX 7800 XT · Ryzen 7 · 32 Go de RAM', '32 Go de RAM',

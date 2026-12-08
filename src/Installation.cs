@@ -6,7 +6,7 @@ using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
 
-namespace LauncherGTA6;
+namespace Leonida;
 
 // D'où vient un runner installé par le launcher (sert aux mises à jour).
 sealed class Origine { public string Type, Lien, Depot, Version, Fichier; }

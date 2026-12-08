@@ -3,13 +3,15 @@ using System.Globalization;
 using System.Text;
 using System.Text.RegularExpressions;
 
-namespace LauncherGTA6;
+namespace Leonida;
 
 sealed class Stats { public int? Fps, FpsEcran, Draws, Gpu, VramMo, VramTotaleMo; public double? Ms, Watts; }
 
 sealed class Session
 {
     public string Runner, RunnerNom, Debut, Fin, Preset, PlantageExtrait;
+    public string Diagnostic, Cause;    // dossier des journaux gardés et cause probable (Diagnostic.cs)
+    public int? CodeSortie;
     public int DureeMin;
     public double? FpsMoy;
     public int? Fps5;
@@ -158,15 +160,19 @@ sealed class Suivi
 
     void TicInterne()
     {
-        if (jeu != null && Fini(jeu)) FinSession();
+        // Une partie qui vient de finir : on s'arrête là pour ce tour. Le processus qui se ferme
+        // reste parfois listé une seconde ; le reprendre tout de suite enregistrait la même
+        // partie une deuxième fois, sans ses fps (et c'est elle que l'accueil affichait).
+        if (jeu != null && Fini(jeu)) { FinSession(); return; }
         // Pendant un test automatique, le jeu lancé par le banc n'est pas une partie du joueur.
-        if (jeu == null && h.Banc.Actif) return;
+        if (jeu == null && (h.Banc.Actif || h.PreparationEnCours)) return;
 
         if (jeu == null)
         {
             foreach (var r in h.Runners.OrderBy(x => x == runnerLance ? 0 : 1))
             {
                 var p = r.TrouverJeu();
+                if (p != null && (Fini(p) || DejaCompte(p))) { try { p.Dispose(); } catch { } p = null; }
                 if (p != null) { DebutSession(r, p); break; }
             }
         }
@@ -223,12 +229,23 @@ sealed class Suivi
         lanceA = null;
         etape = "";
         Changer("chargement");
+        h.SauvegardesDebut(r);
+    }
+
+    // Le dernier processus déjà enregistré (identifiant + heure de départ, car Windows réutilise les identifiants).
+    int dernierPid = -1;
+    DateTime dernierDepart;
+
+    bool DejaCompte(Process p)
+    {
+        try { return p.Id == dernierPid && p.StartTime == dernierDepart; } catch { return false; }
     }
 
     void FinSession()
     {
         var r = runner;
         var fin = DateTime.Now;
+        try { dernierPid = jeu.Id; dernierDepart = debut; } catch { }
         var s = new Session
         {
             Runner = r.Id, RunnerNom = $"{r.Nom} {r.VersionLue()}".Trim(), Debut = debut.ToString("o"), Fin = fin.ToString("o"),
@@ -246,8 +263,11 @@ sealed class Suivi
             s.Plantage = true;
             s.PlantageExtrait = LireAjout(crash, tailleCrashDebut);
         }
+        // Code de sortie, cause probable et copie des journaux (Diagnostic.cs).
+        try { Diagnostic.Annoter(r, s, lanceur, tailleCrashDebut); } catch (Exception ex) { Journal.Ecrire(ex, "diagnostic"); }
         try { Sessions.Ajouter(s); } catch (Exception ex) { Journal.Ecrire(ex, "sessions"); }
         try { jeu.Dispose(); } catch { }
+        h.SauvegardesFin(r);
         jeu = null; runner = null; lanceur = null; runnerLance = null;
         Changer("pret");
         h.Emettre("session", s);

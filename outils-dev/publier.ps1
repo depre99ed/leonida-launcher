@@ -2,12 +2,12 @@
 #   dist\<Nom>-<version>-portable.zip  et  dist\<Nom>-<version>-setup.exe
 # Le nom, l'icône et les dépôts GitHub sont ceux de la version publique (pas ceux de la copie
 # personnelle). Le .NET est inclus : rien d'autre à installer chez le joueur.
-# Usage : powershell -ExecutionPolicy Bypass -File outils-dev\publier.ps1 [-Depot proprio/launcher] [-RunnerNom "LARP optimisée" -RunnerDepot proprio/larp]
+# Usage : powershell -ExecutionPolicy Bypass -File outils-dev\publier.ps1 [-Depot proprio/launcher] [-RunnerNom "T2's Daddy" -RunnerDepot proprio/larp]
 param(
     [string]$Nom = 'Leonida Launcher',
     [string]$Icone = (Join-Path (Split-Path $PSScriptRoot -Parent) 'marque\leonida.ico'),
     [string]$Depot = '',
-    [string]$RunnerNom = 'LARP optimisée',
+    [string]$RunnerNom = "T2's Daddy",
     [string]$RunnerDepot = '',
     [string]$Editeur = ''
 )
@@ -16,7 +16,7 @@ $source = Split-Path $PSScriptRoot -Parent
 $dist = Join-Path $source 'dist'
 $app = Join-Path $dist 'app'
 $icone = (Resolve-Path $Icone).Path
-[xml]$proj = Get-Content (Join-Path $source 'LauncherGTA6.csproj') -Raw
+[xml]$proj = Get-Content (Join-Path $source 'Leonida.csproj') -Raw
 $version = $proj.Project.PropertyGroup.Version | Select-Object -First 1
 $id = ($Nom -replace '[^A-Za-z0-9]', '')
 $fichier = ($Nom -replace '[^A-Za-z0-9-]+', '-').Trim('-')
@@ -25,7 +25,7 @@ if (Test-Path $dist) { Remove-Item $dist -Recurse -Force }
 New-Item -ItemType Directory -Force $app | Out-Null
 
 Write-Host "1/4 Compilation (.NET inclus, priorité basse)…"
-$p = Start-Process -FilePath 'dotnet' -ArgumentList @('publish', "`"$source\LauncherGTA6.csproj`"", '-c', 'Release', '-r', 'win-x64', '--self-contained', 'true',
+$p = Start-Process -FilePath 'dotnet' -ArgumentList @('publish', "`"$source\Leonida.csproj`"", '-c', 'Release', '-r', 'win-x64', '--self-contained', 'true',
     "-p:ApplicationIcon=`"$icone`"", "-p:Product=`"$Nom`"", '-nologo', '-v', 'q', '-o', "`"$app`"") -NoNewWindow -PassThru
 $null = $p.Handle   # PowerShell 5.1 : sans ça, ExitCode reste vide
 try { $p.PriorityClass = 'BelowNormal' } catch { }
@@ -44,6 +44,9 @@ $ps1 = [IO.File]::ReadAllText((Join-Path $source 'installateur\desinstaller.ps1'
 # Rien de personnel : pas de données, de runners ni d'icône tirée du jeu.
 foreach ($x in 'donnees', 'runners', 'installations', 'icone-vi.ico', 'source') { Remove-Item (Join-Path $app $x) -Recurse -Force -ErrorAction SilentlyContinue }
 Get-ChildItem $app -Filter '*.pdb' | Remove-Item -Force
+# Les versions 1.0.x se mettent à jour en cherchant l'exe sous son ancien nom (écrit en morceaux) :
+# l'archive en contient une copie qui relance simplement Leonida.exe, puis s'efface (src\Heritage.cs).
+Copy-Item (Join-Path $app 'Leonida.exe') (Join-Path $app ('Launcher' + 'GT' + 'A6' + '.exe')) -Force
 
 Write-Host "3/4 Archive portable…"
 $zip = Join-Path $dist "$fichier-$version-portable.zip"
@@ -52,7 +55,7 @@ Compress-Archive -Path (Join-Path $app '*') -DestinationPath $zip -CompressionLe
 Write-Host "4/4 Installateur…"
 $csc = Join-Path $env:WINDIR 'Microsoft.NET\Framework64\v4.0.30319\csc.exe'
 $txt = Join-Path $dist 'marque.txt'
-[IO.File]::WriteAllText($txt, "nom=$Nom`nversion=$version`nediteur=$Editeur`nexe=LauncherGTA6.exe`nid=$id`n", (New-Object Text.UTF8Encoding($false)))
+[IO.File]::WriteAllText($txt, "nom=$Nom`nversion=$version`nediteur=$Editeur`nexe=Leonida.exe`nid=$id`n", (New-Object Text.UTF8Encoding($false)))
 $setup = Join-Path $dist "$fichier-$version-setup.exe"
 & $csc /nologo /target:winexe /optimize+ "/out:$setup" "/win32icon:$icone" "/resource:$zip,app.zip" "/resource:$txt,marque.txt" `
     /r:System.IO.Compression.dll /r:System.IO.Compression.FileSystem.dll /r:System.Windows.Forms.dll /r:System.Drawing.dll `

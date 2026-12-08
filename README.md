@@ -1,11 +1,9 @@
 # Leonida Launcher
 
-Launcher pour GTA VI sur PC · Launcher for GTA VI on PC
+Launcher for community PC runners: one-click runner install, automatic benchmarks, save vault.
 
 ![Leonida Launcher](docs/capture.jpg)
 
-**[Télécharger · Download](https://github.com/depre99ed/leonida-launcher/releases/latest)** — Windows 10/11 64 bits
+**[Download](https://github.com/depre99ed/leonida-launcher/releases/latest)** — Windows 10/11, 64-bit
 
-Projet indépendant, sans lien avec Rockstar Games. · Independent project, not affiliated with Rockstar Games.
-
-Licence MIT.
+MIT license.

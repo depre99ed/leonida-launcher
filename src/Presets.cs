@@ -1,6 +1,6 @@
 using System.Text;
 
-namespace LauncherGTA6;
+namespace Leonida;
 
 sealed class PresetVue { public string Id, Nom, Type, Desc, Date; public int Nb; public bool Actif, Modifiable; }
 sealed class ApercuPreset { public string Id, Nom, Type, Desc; public List<LigneHisto> Changements = new(); public int Ignores; }
@@ -211,7 +211,7 @@ static class Presets
     static void EcrireFichier(string chemin, string nom, Manifeste m, Dictionary<string, Dictionary<string, string>> contenu)
     {
         var sb = new StringBuilder();
-        sb.Append("; Launcher GTA VI : config de réglages\n");
+        sb.Append("; Leonida Launcher : config de réglages\n");
         sb.Append("; nom = ").Append(nom.Replace('\n', ' ')).Append('\n');
         sb.Append("; runner = ").Append(m.Nom).Append(' ').Append(m.VersionLue()).Append(" (").Append(m.Id).Append(")\n");
         sb.Append("; date = ").Append(DateTime.Now.ToString("yyyy-MM-dd HH:mm")).Append('\n');

@@ -1,4 +1,4 @@
-namespace LauncherGTA6;
+namespace Leonida;
 
 static class Program
 {
@@ -41,10 +41,13 @@ static class Program
             return;
         }
 
+        // Lancé par une ancienne version sous l'ancien nom d'exe : on passe au nouveau.
+        if (Heritage.RelancerSousNouveauNom()) return;
+
         int c = Array.IndexOf(args, "--capture");
         string capture = c >= 0 && c + 1 < args.Length ? args[c + 1] : null;
 
-        using var instance = new Mutex(true, capture == null ? "LauncherGTA6-instance" : "LauncherGTA6-capture", out bool premier);
+        using var instance = new Mutex(true, capture == null ? "Leonida-instance" : "Leonida-capture", out bool premier);
         if (!premier)
         {
             var h = Natif.FindWindow(null, MainForm.Titre);
@@ -58,7 +61,7 @@ static class Program
 
         // Même bouton de barre des tâches que le jeu (voir BarreDesTaches) : avant toute fenêtre.
         BarreDesTaches.DefinirProcessus();
-        if (capture == null) Task.Run(BarreDesTaches.ReparerRaccourcis);
+        if (capture == null) Task.Run(() => { BarreDesTaches.ReparerRaccourcis(); Heritage.NettoyerAnciens(); });
         Application.ThreadException += (_, e) => Journal.Ecrire(e.Exception, "interface");
         AppDomain.CurrentDomain.UnhandledException += (_, e) => Journal.Ecrire(e.ExceptionObject as Exception, "fatal");
         ApplicationConfiguration.Initialize();

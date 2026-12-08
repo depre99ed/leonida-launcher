@@ -4,7 +4,7 @@ using System.Text.Json;
 using System.Text.Json.Serialization;
 using System.Text.RegularExpressions;
 
-namespace LauncherGTA6;
+namespace Leonida;
 
 sealed class FichierReglages { public string Id, Nom, Chemin, Format, Definitions; }   // format : larp-ini | kv | env
 sealed class ProcessusJeu { public string Nom, Dossier; }
@@ -13,14 +13,14 @@ sealed class SourceVersion { public string Fichier, Motif; }
 sealed class VariableImposee { public string Variable, Fichier, Cle, Valeur; }
 // Pour les tests automatiques : le larp.exe à lancer directement, son cache et ses données (sauvegardes).
 // « * » dans un chemin prend le dossier le plus récent (ex. %LOCALAPPDATA%\Causeway\*\bin\larp.exe).
-sealed class InfosTest { public string Exe, Cache, Donnees, Aide; }   // Aide : quoi faire si le moteur manque
+sealed class InfosTest { public string Exe, Cache, Donnees, Aide, Prechauffage; }   // Aide : quoi faire si le moteur manque ; Prechauffage : « oui » / « non » (vide : cherché dans larp.exe)
 
 // Un runner = un fichier JSON dans runners\. Chemins : {dossier}, {installation} et %VARIABLES% Windows.
 //   type "larp" : installation LARP Launcher (launcher.ini + Larp\), lancée comme le launcher d'origine.
 //   type "exe"  : n'importe quel programme (exe + arguments + variables), ex. Causeway --series-s --no-gui.
 sealed class Manifeste
 {
-    public string Id, Nom, Version, Type, Dossier, Installation, Exe, Arguments, DossierTravail, Plantages, DossierJeu, Github, Note;
+    public string Id, Nom, Version, Type, Moteur, Dossier, Installation, Exe, Arguments, DossierTravail, Plantages, DossierJeu, Github, Note;
     [JsonPropertyName("console")] public string ProfilConsole;
     [JsonPropertyName("fiche")] public string NomFiche;
     [JsonPropertyName("journal")] public string CheminJournal;
@@ -36,6 +36,9 @@ sealed class Manifeste
     [JsonIgnore] public string Source;
     // Dossier du jeu choisi dans le launcher : sert quand le runner n'a pas son propre game-dir.txt.
     public static string DossierJeuGlobal;
+    [JsonIgnore] internal (long, bool)? CacheT2;
+    // « T2's Daddy » (notre fork de LARP) : reconnu par le champ « moteur », BUILD.txt, larp.exe ou le nom (voir T2.Reconnu).
+    [JsonIgnore] public bool EstT2 => T2.Reconnu(this);
     [JsonIgnore] public bool EstLarp => string.Equals(Type, "larp", StringComparison.OrdinalIgnoreCase);
 
     // Remplit ce qui se déduit tout seul pour une installation LARP.
@@ -53,14 +56,14 @@ sealed class Manifeste
         CheminJournal ??= @"{installation}\logs\play.log";
         Plantages ??= @"{installation}\data\7952987A\crashes.log";
         DossierJeu ??= @"{installation}\game-dir.txt";
-        NomFiche ??= "larp";
+        NomFiche ??= EstT2 ? "t2" : "larp";
         Processus ??= new ProcessusJeu { Nom = "larp", Dossier = @"{installation}\bin" };
         Test ??= new InfosTest { Exe = @"{installation}\bin\larp.exe", Cache = @"{installation}\cache", Donnees = @"{installation}\data" };
-        VersionDepuis ??= new SourceVersion { Fichier = @"{installation}\BUILD.txt", Motif = @"LARP v(\d+(?:\.\d+)+)" };
+        VersionDepuis ??= new SourceVersion { Fichier = @"{installation}\BUILD.txt", Motif = @"(?:LARP|T2['’]?s Daddy|tk2['’]?s dady) v(\d+(?:\.\d+)+)" };
         Fichiers ??= new()
         {
             new() { Id = "jeu", Nom = "Réglages du jeu", Chemin = @"{installation}\data\7952987A\settings.ini", Format = "larp-ini" },
-            new() { Id = "lancement", Nom = "Lancement", Chemin = @"{dossier}\launcher.ini", Format = "kv", Definitions = "lancement-larp" },
+            new() { Id = "lancement", Nom = "Lancement", Chemin = @"{dossier}\launcher.ini", Format = "kv", Definitions = EstT2 ? "lancement-t2" : "lancement-larp" },
             new() { Id = "options", Nom = "Options", Chemin = @"{installation}\options.ini", Format = "kv", Definitions = "options-larp" },
         };
     }
@@ -213,10 +216,10 @@ sealed class Manifeste
             ["LARP_PROMPTS"] = "auto",
             // Fenêtre du jeu (LARP 1.2.3 modifié, ignoré par l'original) : nom, icône VI, même
             // bouton de barre des tâches que le launcher, pause + son coupé + ralenti en arrière-plan.
-            ["LARP_WINDOW_TITLE"] = "Grand Theft Auto VI",
             ["LARP_APP_ID"] = Natif.AppId,
             ["LARP_BACKGROUND"] = "pause,mute,slow",
         };
+        if (Jeu.Titre(DossierDuJeu()) is string titreJeu) env["LARP_WINDOW_TITLE"] = titreJeu;
         var icone = Marque.Icone;
         if (File.Exists(icone)) env["LARP_WINDOW_ICON"] = icone;
         var ini = KvIni.Lire(Path.Combine(X(Dossier), "launcher.ini"));
@@ -229,19 +232,25 @@ sealed class Manifeste
         if (ini.TryGetValue("compile_threads", out var ct) && int.TryParse(ct, out var n) && n >= 1 && n <= 32)
             env["LARP_PRELOAD_THREADS"] = n.ToString(CultureInfo.InvariantCulture);
 
-        arguments = ArgumentsJeu(budget);
+        arguments = ArgumentsJeu(budget, IntroDemandee(ini));
         return env;
     }
 
-    string ArgumentsJeu(string budget)
+    // intro : jouer l'intro du jeu (logos et séquence d'ouverture) au lieu de la passer, comme
+    // l'option -Intro du launch.ps1 de LARP. Les tests automatiques la passent toujours.
+    string ArgumentsJeu(string budget, bool intro = false)
     {
         var dirJeu = DossierDuJeu() ?? throw new FileNotFoundException("Dossier du jeu introuvable : choisis-le dans l'onglet Runners.");
         var jeu = Path.Combine(dirJeu, "game_scarlett_master.exe");
         var a = $"run \"{jeu}\" --execute";
         if (ProfilConsole == "series-s") a += " --console series-s";
         if (!string.IsNullOrEmpty(budget) && budget != "default") a += " --stream-budget " + budget;
-        return a + " -- -skipToIIS";
+        return intro ? a : a + " -- -skipToIIS";
     }
+
+    // « game_intro = 1 » dans launcher.ini : l'intro du jeu est jouée au lancement.
+    static bool IntroDemandee(IDictionary<string, string> ini) =>
+        ini.TryGetValue("game_intro", out var v) && (v == "1" || v.Equals("oui", StringComparison.OrdinalIgnoreCase) || v.Equals("on", StringComparison.OrdinalIgnoreCase));
 
     // Variables que le jeu recevra : sert à signaler les réglages F10 remplacés au lancement.
     public Dictionary<string, (string valeur, string source)> VariablesEffectives()
@@ -278,7 +287,10 @@ sealed class Manifeste
         Dictionary<string, string> env;
         if (EstLarp)
         {
+            if (EstT2) T2.MigrerSauvegardes(this);
             env = EnvLarp(out var exe, out var arguments);
+            Sauv.AjouterEnv(env, this);
+            if (EstT2) T2.AjouterEnv(env, this);
             if (!File.Exists(exe)) throw new FileNotFoundException("larp.exe introuvable : " + exe);
             Directory.CreateDirectory(env["LARP_CACHE_DIR"]);
             Directory.CreateDirectory(env["LARP_DATA_DIR"]);
@@ -330,9 +342,9 @@ sealed class Manifeste
                 ["LARP_FSR_PATH"] = Path.Combine(bin, "fsr"),
                 ["LARP_DS_TRIGGERS"] = "1",
                 ["LARP_PROMPTS"] = "auto",
-                ["LARP_WINDOW_TITLE"] = "Grand Theft Auto VI",
                 ["LARP_APP_ID"] = Natif.AppId,
             };
+            if (Jeu.Titre(DossierDuJeu()) is string titreJeu) env["LARP_WINDOW_TITLE"] = titreJeu;
             foreach (var (k, v) in VariablesEffectives()) env[k] = v.valeur;
             foreach (var (k, v) in lancement ?? new Dictionary<string, string>())
                 if (string.IsNullOrEmpty(v)) env.Remove(k.ToUpperInvariant()); else env[k.ToUpperInvariant()] = v;

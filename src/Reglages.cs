@@ -1,7 +1,9 @@
-namespace LauncherGTA6;
+namespace Leonida;
 
 sealed class FicheCle { public string Nom, Desc; public Dictionary<string, string> Valeurs; }
-sealed class DefinitionKv { public string Cle, Nom, Desc; public List<OptionValeur> Options; public bool Libre; }
+// Catégorie : id d'une section de la fiche (ex. « image »). ProchainLancement : lu au démarrage du jeu seulement.
+// AConfirmer : nom ou valeurs pas encore confirmés avec le runner.
+sealed class DefinitionKv { public string Cle, Nom, Desc, Categorie; public List<OptionValeur> Options; public bool Libre, ProchainLancement, Experimental, AConfirmer; }
 sealed class RefReglage { public string Fichier, Cle; }
 sealed class Groupe { public string Titre; public List<RefReglage> Reglages; }
 sealed class PresetFiche { public string Id, Nom, Desc; public Dictionary<string, Dictionary<string, string>> Valeurs; }
@@ -15,6 +17,7 @@ sealed class Fiche
     public List<Groupe> Essentiels = new();
     public Dictionary<string, List<DefinitionKv>> Kv = new();
     public List<PresetFiche> Profils = new();
+    public Dictionary<string, List<string>> EssentielsPlus = new();   // t2.json : titre d'un groupe d'essentiels → clés à y ajouter
 
     // Surcouche anglaise (<nom>.en.json) : libellés des valeurs, sections, titres des groupes,
     // réglages de lancement et profils. Les noms des réglages du jeu viennent alors du settings.ini
@@ -28,11 +31,64 @@ sealed class Fiche
         public Dictionary<string, FicheCle> Cles;      // libellés de valeurs propres à une clé (ex. upscaler « off »)
     }
 
+    // Ordre des catégories des options de T2's Daddy dans Réglages.
+    static readonly string[] CategoriesT2 = { "image", "performance", "stabilite", "sauvegardes", "avance" };
+    // Réglages de lancement de LARP d'origine repris tels quels pour T2's Daddy, avec leur catégorie.
+    static readonly Dictionary<string, string> CategorieLarp = new(StringComparer.OrdinalIgnoreCase)
+    {
+        ["LARP_RESOLUTION"] = "image", ["LARP_DISPLAY_MODE"] = "image", ["LARP_PROMPTS"] = "image", ["compile_threads"] = "performance",
+    };
+
+    // « t2 » = la fiche de LARP (profils, essentiels, réglages du jeu) + t2.json (options du runner, ses catégories, en plus dans les essentiels).
     public static Fiche Charger(string nom, string langue = "fr")
     {
+        bool t2 = nom == "t2";
+        if (t2) nom = "larp";
         var f = string.IsNullOrEmpty(nom) ? null : Json.Lire<Fiche>(Path.Combine(Dossiers.Fiches, nom + ".json"));
         f ??= new Fiche();
-        f.Cles ??= new(); f.Valeurs ??= new(); f.Sections ??= new(); f.Essentiels ??= new(); f.Kv ??= new(); f.Profils ??= new();
+        f.Cles ??= new(); f.Valeurs ??= new(); f.Sections ??= new(); f.Essentiels ??= new(); f.Kv ??= new(); f.Profils ??= new(); f.EssentielsPlus ??= new();
+        var fiT2 = t2 ? Json.Lire<Fiche>(Path.Combine(Dossiers.Fiches, "t2.json")) : null;
+        if (fiT2?.EssentielsPlus != null)
+            foreach (var (titre, cles) in fiT2.EssentielsPlus)
+            {
+                var g = f.Essentiels.FirstOrDefault(x => x.Titre == titre);
+                if (g == null) continue;
+                foreach (var c in cles) if (!g.Reglages.Any(x => x.Fichier == "lancement" && x.Cle == c)) g.Reglages.Add(new RefReglage { Fichier = "lancement", Cle = c });
+            }
+        f.ChargerLangue(nom, langue);
+        if (t2) f.AjouterT2(fiT2, langue);
+        return f;
+    }
+
+    // Options de T2's Daddy : kv « lancement-t2 » = réglages de lancement de LARP + options de t2.json (texte anglais de t2.en.json).
+    void AjouterT2(Fiche t, string langue)
+    {
+        var larp = Kv.TryGetValue("lancement-larp", out var l) ? l : new List<DefinitionKv>();
+        var propres = t?.Kv != null && t.Kv.TryGetValue("lancement-t2", out var p) ? p : new List<DefinitionKv>();
+        var sections = t?.Sections ?? new();
+        if (langue == "en" && Json.Lire<Surcouche>(Path.Combine(Dossiers.Fiches, "t2.en.json")) is Surcouche en)
+        {
+            if (en.Sections != null) sections = en.Sections;
+            var textes = en.Kv != null && en.Kv.TryGetValue("lancement-t2", out var e) ? e.ToDictionary(x => x.Cle, StringComparer.OrdinalIgnoreCase) : new();
+            foreach (var d in propres)
+            {
+                if (!textes.TryGetValue(d.Cle, out var x)) continue;
+                d.Nom = x.Nom ?? d.Nom; d.Desc = x.Desc ?? d.Desc;
+                if (x.Options != null)
+                    foreach (var o in d.Options ?? new()) { var eo = x.Options.FirstOrDefault(y => y.V == o.V); if (eo != null) o.L = eo.L; }
+            }
+        }
+        foreach (var (k, v) in sections) Sections[k] = v;
+        var tout = larp.Where(d => !propres.Any(q => string.Equals(q.Cle, d.Cle, StringComparison.OrdinalIgnoreCase))).ToList();
+        foreach (var d in tout) d.Categorie ??= CategorieLarp.TryGetValue(d.Cle, out var c) ? c : "avance";
+        tout.AddRange(propres);
+        foreach (var d in tout) { d.ProchainLancement = true; d.Categorie ??= "avance"; }
+        Kv["lancement-t2"] = tout.OrderBy(d => Math.Max(0, Array.IndexOf(CategoriesT2, d.Categorie))).ToList();
+    }
+
+    void ChargerLangue(string nom, string langue)
+    {
+        var f = this;
         if (langue == "en" && !string.IsNullOrEmpty(nom) && Json.Lire<Surcouche>(Path.Combine(Dossiers.Fiches, nom + ".en.json")) is Surcouche s)
         {
             f.Cles = s.Cles ?? new();
@@ -43,7 +99,6 @@ sealed class Fiche
             if (s.Profils != null) foreach (var p in f.Profils) if (s.Profils.TryGetValue(p.Id, out var t)) { p.Nom = t.Nom ?? p.Nom; p.Desc = t.Desc ?? p.Desc; }
         }
         else if (langue == "en") f.Cles = new();
-        return f;
     }
 
     public string Etiquette(string cle, string v)
@@ -58,10 +113,10 @@ sealed class Fiche
 }
 
 sealed class Impose { public string Variable, Valeur, Source; }
-sealed class VueReglage { public string Cle, Nom, Desc, Valeur; public List<OptionValeur> Options; public int? Min, Max; public bool Libre; public Impose Impose; }
+sealed class VueReglage { public string Cle, Nom, Desc, Valeur; public List<OptionValeur> Options; public int? Min, Max; public bool Libre, Prochain, Experimental, AConfirmer; public Impose Impose; }
 sealed class VueSection { public string Id, Nom; public List<VueReglage> Reglages = new(); }
 sealed class VueFichier { public string Id, Nom, Format, Chemin, Erreur; public bool Existe; public List<VueSection> Sections = new(); }
-sealed class VueReglages { public string Runner; public bool Verrou; public List<VueFichier> Fichiers = new(); public List<Groupe> Essentiels; }
+sealed class VueReglages { public string Runner; public bool Verrou, T2; public List<VueFichier> Fichiers = new(); public List<Groupe> Essentiels; }
 sealed class Changement { public string Fichier, Cle, Valeur; }
 sealed class LigneHisto { public string Fichier, Cle, Nom, Avant, Apres, AvantL, ApresL; }
 sealed class EntreeHisto { public string Id, Date, Source; public List<LigneHisto> Changements; }
@@ -70,7 +125,8 @@ static class Reglages
 {
     public static VueReglages Vue(Manifeste m, Fiche fi, List<Manifeste> tous)
     {
-        var vue = new VueReglages { Runner = m.Id, Verrou = Garde.JeuEnCours(tous), Essentiels = fi.Essentiels };
+        var vue = new VueReglages { Runner = m.Id, Verrou = Garde.JeuEnCours(tous), Essentiels = fi.Essentiels, T2 = m.EstT2 };
+        if (vue.T2) T2.MigrerSauvegardes(m);   // reprend une fois les anciens réglages de sauvegarde dans le launcher.ini
         Dictionary<string, (string valeur, string source)> env;
         try { env = m.VariablesEffectives(); } catch { env = new(StringComparer.OrdinalIgnoreCase); }
 
@@ -111,7 +167,15 @@ static class Reglages
                 else
                 {
                     var vals = KvIni.Lire(chemin);
-                    var sec = new VueSection { Id = f.Id, Nom = f.Nom };
+                    // Réglages sans catégorie : une section au nom du fichier ; avec catégorie (T2's Daddy) : une section par catégorie.
+                    VueSection Section(string cat)
+                    {
+                        var id = cat ?? f.Id;
+                        var s = vf.Sections.FirstOrDefault(x => x.Id == id);
+                        if (s == null) vf.Sections.Add(s = new VueSection { Id = id, Nom = cat == null ? f.Nom : fi.Sections.TryGetValue(cat, out var n) ? n : cat });
+                        return s;
+                    }
+                    Section(null);
                     foreach (var def in fi.Defs(f))
                     {
                         vals.TryGetValue(def.Cle, out var v);
@@ -120,9 +184,13 @@ static class Reglages
                         if (v.Length == 0 && def.Options != null && !def.Options.Any(o => o.V == "") && def.Options.Any(o => o.V == "default")) v = "default";
                         var opt = def.Options?.FirstOrDefault(o => string.Equals(o.V, v, StringComparison.OrdinalIgnoreCase));
                         if (opt != null) v = opt.V;
-                        sec.Reglages.Add(new VueReglage { Cle = def.Cle, Nom = def.Nom, Desc = def.Desc, Valeur = v, Libre = def.Libre, Options = def.Options });
+                        Section(def.Categorie).Reglages.Add(new VueReglage
+                        {
+                            Cle = def.Cle, Nom = def.Nom, Desc = def.Desc, Valeur = v, Libre = def.Libre, Options = def.Options,
+                            Prochain = def.ProchainLancement, Experimental = def.Experimental, AConfirmer = def.AConfirmer,
+                        });
                     }
-                    vf.Sections.Add(sec);
+                    vf.Sections.RemoveAll(x => x.Reglages.Count == 0);
                 }
             }
             catch (Exception ex) { vf.Erreur = "Lecture impossible : " + ex.Message; }

@@ -1,6 +1,6 @@
 using System.Globalization;
 
-namespace LauncherGTA6;
+namespace Leonida;
 
 // Langue du launcher : « fr » ou « en ». Choisie dans le launcher, sinon celle de Windows.
 static class Langue

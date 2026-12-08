@@ -1,6 +1,6 @@
 using System.Runtime.InteropServices;
 
-namespace LauncherGTA6;
+namespace Leonida;
 
 // Touches envoyées au jeu pendant un test. LARP lit le clavier comme une manette de secours
 // (LARP_CONTROLS=pad) : W/A/S/D = stick gauche, I/J/K/L = stick droit, Entrée = A.

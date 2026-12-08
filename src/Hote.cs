@@ -4,7 +4,7 @@ using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
 
-namespace LauncherGTA6;
+namespace Leonida;
 
 // Le cœur du launcher, sans fenêtre : commandes de l'interface, runners, état.
 sealed partial class Hote
@@ -81,6 +81,7 @@ sealed partial class Hote
             derniereSession = Sessions.Derniere(),
             fond = DossierJeu() != null,
             dossierJeu = DossierJeu(),
+            titreJeu = Jeu.Titre(DossierJeu()),
             banc = Banc.Actif ? new { enCours = true, id = Banc.Courant?.Id, progression = Banc.Progression } : null,
             marque = Marque.Nom,
             version = Version,
@@ -114,7 +115,7 @@ sealed partial class Hote
     static HttpClient CreerHttp()
     {
         var c = new HttpClient { Timeout = TimeSpan.FromSeconds(10) };
-        c.DefaultRequestHeaders.UserAgent.ParseAdd("LauncherGTA6/1.0");
+        c.DefaultRequestHeaders.UserAgent.ParseAdd("Leonida/1.0");
         c.DefaultRequestHeaders.Accept.ParseAdd("application/vnd.github+json");
         return c;
     }

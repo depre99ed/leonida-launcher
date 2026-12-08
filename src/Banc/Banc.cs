@@ -5,7 +5,7 @@ using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
 
-namespace LauncherGTA6;
+namespace Leonida;
 
 // Le banc de test : joue chaque variante depuis une copie fraîche de la sauvegarde du joueur,
 // tourne la caméra, mesure immobile puis en marchant, capture l'image, ferme le jeu, recommence.

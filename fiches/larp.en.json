@@ -144,6 +144,21 @@
         ]
       },
       {
+        "cle": "game_intro",
+        "nom": "Game intro",
+        "desc": "Plays the game's intro (logos and opening sequence) before the menu instead of skipping it. Automatic tests always skip it.",
+        "options": [
+          {
+            "v": "",
+            "l": "Skipped (default)"
+          },
+          {
+            "v": "1",
+            "l": "Played"
+          }
+        ]
+      },
+      {
         "cle": "compile_threads",
         "nom": "Compile threads",
         "desc": "Threads that prepare the shaders. Each one uses about 0.5 GB of RAM.",

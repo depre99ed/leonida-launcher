@@ -1,6 +1,6 @@
 using System.Diagnostics;
 
-namespace LauncherGTA6;
+namespace Leonida;
 
 // Trouve le dossier du jeu (celui qui contient game_scarlett_master.exe) sur les disques du PC.
 // Le launcher ne fournit jamais les fichiers du jeu : il cherche ceux que le joueur a déjà.
@@ -14,6 +14,34 @@ static class Jeu
         "node_modules", ".git", "Config.Msi", "Windows.old", "$WINDOWS.~BT", "$WinREAgent", "Intel", "AMD", "NVIDIA",
         "Microsoft", "Common Files", "WindowsApps", "Temp", "cache", "shadercache",
     };
+
+    // Nom du jeu tel que l'écrivent ses propres fichiers : MicrosoftGame.Config (ShellVisuals/DefaultDisplayName),
+    // sinon appxmanifest.xml (Properties/DisplayName). Rien n'est écrit en dur ; null si introuvable.
+    static readonly Dictionary<string, string> titres = new(StringComparer.OrdinalIgnoreCase);
+
+    public static string Titre(string dossier)
+    {
+        if (string.IsNullOrWhiteSpace(dossier)) return null;
+        lock (titres)
+        {
+            if (titres.TryGetValue(dossier, out var memo)) return memo;
+            string t = null;
+            try
+            {
+                var cfg = Path.Combine(dossier, "MicrosoftGame.Config");
+                if (File.Exists(cfg))
+                    t = System.Xml.Linq.XDocument.Load(cfg).Descendants().FirstOrDefault(e => e.Name.LocalName == "ShellVisuals")?.Attribute("DefaultDisplayName")?.Value;
+                var man = Path.Combine(dossier, "appxmanifest.xml");
+                if (string.IsNullOrWhiteSpace(t) && File.Exists(man))
+                    t = System.Xml.Linq.XDocument.Load(man).Descendants().FirstOrDefault(e => e.Name.LocalName == "Properties")?
+                        .Elements().FirstOrDefault(e => e.Name.LocalName == "DisplayName")?.Value;
+            }
+            catch (Exception e) { Journal.Ecrire(e, "titre du jeu"); }
+            t = string.IsNullOrWhiteSpace(t) ? null : t.Trim();
+            if (t != null) titres[dossier] = t;
+            return t;
+        }
+    }
 
     public static bool Valide(string dossier) =>
         !string.IsNullOrWhiteSpace(dossier) && File.Exists(Path.Combine(dossier, Exe));

@@ -14,7 +14,7 @@ using Microsoft.Win32;
 
 static class Setup
 {
-    static string Nom = "Launcher", Version = "1.0.0", Editeur = "", Exe = "LauncherGTA6.exe", Id = "Launcher";
+    static string Nom = "Launcher", Version = "1.0.0", Editeur = "", Exe = "Leonida.exe", Id = "Launcher";
 
     [STAThread]
     static void Main(string[] args)

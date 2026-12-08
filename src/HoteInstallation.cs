@@ -3,7 +3,7 @@ using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
 
-namespace LauncherGTA6;
+namespace Leonida;
 
 // Commandes longues (réseau, disque) : installation de runners, dossier du jeu, mises à jour.
 sealed partial class Hote
@@ -12,6 +12,8 @@ sealed partial class Hote
 
     public async Task<object> ExecuterAsync(string m, JsonNode p)
     {
+        if (CommandeVerifPC(m)) return await ExecuterVerifPC(m, p);   // HoteVerifPC.cs : pc.verifier, jeu.rechercher, jeu.annulerRecherche, jeu.verifierFichiers
+        if (m.StartsWith("diag.") || m.StartsWith("shaders.")) return await ExecuterDiagnostic(m, p);   // HoteDiagnostic.cs
         switch (m)
         {
             case "runners.resoudre":
@@ -31,6 +33,7 @@ sealed partial class Hote
             case "launcher.verifier": await VerifierLauncher(true); return Init();
             case "launcher.mettreAJour": await MettreAJourLauncher(); return null;
         }
+        if (m.StartsWith("sauvegardes.", StringComparison.Ordinal)) return await ExecuterSauvegardes(m, p);
         return Executer(m, p);
     }
 
@@ -221,7 +224,7 @@ sealed partial class Hote
         Installation.Decompresser(zip, extrait);
         var racine = extrait;
         while (Directory.GetFiles(racine).Length == 0 && Directory.GetDirectories(racine).Length == 1) racine = Directory.GetDirectories(racine)[0];
-        var exe = Path.GetFileName(Environment.ProcessPath ?? "LauncherGTA6.exe");
+        var exe = Path.GetFileName(Environment.ProcessPath ?? "Leonida.exe");
         if (!File.Exists(Path.Combine(racine, exe))) throw new InvalidOperationException("Le fichier téléchargé ne contient pas le launcher.");
         var app = Dossiers.App.TrimEnd('\\');
         var exclus = "donnees runners installations ancienne-version source";
@@ -233,6 +236,7 @@ sealed partial class Hote
             $"tasklist /FI \"PID eq {Environment.ProcessId}\" | find \"{Environment.ProcessId}\" >nul && (timeout /t 1 /nobreak >nul & goto attente)",
             $"robocopy \"{app}\" \"{app}\\ancienne-version\" /E /XD {exclus} /NFL /NDL /NJH /NJS /NP >nul",
             $"robocopy \"{racine}\" \"{app}\" /E /XD donnees runners installations /NFL /NDL /NJH /NJS /NP >nul",
+            $"for %%F in (\"{Heritage.Exe}\" \"{Path.GetFileNameWithoutExtension(Heritage.Exe)}.dll\" \"{Path.GetFileNameWithoutExtension(Heritage.Exe)}.pdb\" \"{Path.GetFileNameWithoutExtension(Heritage.Exe)}.deps.json\" \"{Path.GetFileNameWithoutExtension(Heritage.Exe)}.runtimeconfig.json\") do del /q \"{app}\\%%~F\" >nul 2>&1",
             $"start \"\" \"{app}\\{exe}\"",
             "",
         }), System.Text.Encoding.Default);

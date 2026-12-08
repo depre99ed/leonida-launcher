@@ -38,7 +38,7 @@ class Gestion(http.server.SimpleHTTPRequestHandler):
             # La vraie page, avec la maquette branchée juste avant app.js.
             with open(os.path.join(RACINE, "index.html"), encoding="utf-8") as f:
                 html = f.read().replace('<script src="app.js"></script>',
-                                        '<script src="/dev/maquette.js"></script><script src="/app.js"></script>')
+                                        '<script src="/dev/maquette-sauvegardes.js"></script><script src="/dev/maquette.js"></script><script src="/app.js"></script>')
             data = html.replace('href="app.css"', 'href="/app.css"').encode("utf-8")
             self.send_response(200)
             self.send_header("Content-Type", "text/html; charset=utf-8")

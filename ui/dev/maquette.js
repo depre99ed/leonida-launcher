@@ -1,5 +1,5 @@
 // Maquette de développement (jamais livrée) : rejoue les réponses exportées par
-// « LauncherGTA6.exe --exporter » pour itérer sur l'interface dans un navigateur.
+// « Leonida.exe --exporter » pour itérer sur l'interface dans un navigateur.
 // Paramètres d'URL : ?jeu=enjeu (jeu en cours, stats simulées), ?test=encours (test automatique simulé), ?onglet=tests.
 window.MAQUETTE = (() => {
   const q = new URLSearchParams(location.search);
@@ -14,6 +14,47 @@ window.MAQUETTE = (() => {
       t++;
       emettre('stats', { fps: 38 + (t % 7), ms: 25.4, draws: 9120, gpu: 98, vramMo: 9830, vramTotaleMo: 12227, watts: 131.2 });
     }, 1000);
+  }
+
+
+  // ?t2=1 : le runner actif est « T2's Daddy » (réglages du launcher.ini rangés par catégorie, comme les envoie Reglages.Vue).
+  function vueT2() {
+    const o = (v, l) => ({ v, l });
+    const d = (cle, nom, desc, valeur, options, plus = {}) => ({ cle, nom, desc, valeur, options, prochain: true, ...plus });
+    const non = [o('', 'Par défaut (non)'), o('1', 'Oui')];
+    return {
+      runner: 'larp-optimisee', verrou: !!q.get('jeu'), t2: true,
+      essentiels: [
+        { titre: 'Image', reglages: [{ fichier: 'lancement', cle: 'LARP_DLSS_PRESET' }] },
+        { titre: 'Affichage', reglages: [{ fichier: 'lancement', cle: 'LARP_DISPLAY_MODE' }, { fichier: 'lancement', cle: 'LARP_NO_TEARING' }] },
+      ],
+      fichiers: [{
+        id: 'lancement', nom: 'Lancement', format: 'kv', chemin: 'D:\Games\LARP Launcher - Test\launcher.ini', existe: true,
+        sections: [
+          { id: 'image', nom: 'Image', reglages: [
+            d('LARP_DLSS_PRESET', 'Modèle DLSS', "Modèle d'IA qui agrandit l'image (DLSS, NVIDIA). M par défaut ; K et J sont plus légers pour la carte ; L vise Ultra performance. Sans effet sans DLSS.", '', [o('', 'Par défaut (M)'), o('J', 'J'), o('K', 'K'), o('L', 'L'), o('M', 'M')]),
+            d('LARP_DISPLAY_MODE', "Mode d'affichage", "Plein écran sans bordure ou fenêtre. Alt+Entrée bascule aussi en jeu.", 'borderless', [o('', 'Par défaut'), o('borderless', 'Sans bordure'), o('windowed', 'Fenêtré')]),
+            d('LARP_NO_TEARING', "Anti-pulsation de l'image", "Corrige une pulsation de luminosité vue sur certains écrans. Coût : plus de FreeSync ou G-SYNC, et jusqu'à une image de délai en plus.", '1', non),
+            d('LARP_DLSSG_MVEC_SCALE', "Vecteurs de mouvement (génération d'images DLSS)", "Essai : donne à DLSS les vecteurs de mouvement en échelle normalisée. Pas encore comparé en jeu : à tester avec la génération d'images active.", '', [o('', 'Par défaut (pixels)'), o('normalized', 'Normalisée')], { experimental: true }),
+          ] },
+          { id: 'performance', nom: 'Performance', reglages: [
+            d('LARP_BARRIERS', 'Barrières de la carte graphique', "Retire des attentes inutiles entre étapes de la carte, pour gagner des images par seconde. Non validé : si l'image se corrompt ou que le jeu plante, remets sur Non.", 'dedup', [o('', 'Par défaut (non)'), o('dedup', 'Doublons seulement'), o('targeted', 'Ciblé'), o('all', 'Toutes')], { experimental: true }),
+            d('LARP_REFLEX_SLEEP', 'Attente Reflex avant chaque image', "Oui par défaut : réduit le délai manette-écran. Non peut donner un peu plus de débit, mais jusqu'à une image de délai en plus. Non testé sous Windows.", '', [o('', 'Par défaut (oui)'), o('0', 'Non')]),
+            d('LARP_ROOT_CONSTANTS', 'Shaders : constantes racines (#3458)', "Interrupteur du correctif #3458, en cours d'ajout au runner. Nom et valeurs à confirmer : sans effet tant que le runner ne les lit pas.", '', [o('', 'Par défaut (celui du runner)'), o('1', 'Oui'), o('0', 'Non')], { experimental: true, aConfirmer: true }),
+          ] },
+          { id: 'stabilite', nom: 'Stabilité', reglages: [
+            d('LARP_ALLOCATOR_LIFE', 'Recyclage de la mémoire des commandes', "Stoppe la mémoire graphique qui gonfle au fil d'une longue partie (+0,8 Go par 15 min sans, stable avec). Effet mesuré sur AMD sous Linux seulement.", '256', [o('', 'Par défaut (non)'), o('256', 'Oui (256)')]),
+          ] },
+          { id: 'sauvegardes', nom: 'Sauvegardes', reglages: [
+            d('LARP_SAVE_ASSIST', 'Assistant de sauvegarde', "Un combo manette (LB + RB + croix bas, 1 s) ou une touche demande une sauvegarde au jeu, qui t'en propose une si tu n'en as pas fait depuis un moment.", '1', [o('', 'Par défaut (non)'), o('1', 'Activé'), o('observe', 'Observer seulement')]),
+            d('LARP_SAVE_KEY', 'Touche de sauvegarde', "Équivalent clavier du combo manette. F5 à F10 sont déjà pris par le jeu : le runner retombe alors sur F11.", '', [o('', 'Par défaut (F11)'), o('F12', 'F12'), o('none', 'Aucune')]),
+          ] },
+          { id: 'avance', nom: 'Avancé', reglages: [
+            d('LARP_CARD_TIMES', 'Temps de chaque passe graphique', "Écrit dans le journal le temps de la carte pour chaque passe graphique. Pour diagnostiquer un ralentissement ; peut coûter un peu de performance.", '', non),
+          ] },
+        ],
+      }],
+    };
   }
 
   async function rpc(m, p) {
@@ -35,6 +76,8 @@ window.MAQUETTE = (() => {
         if (q.get('vue')) setTimeout(() => { S.tst.vue = q.get('vue'); rendre(); }, 900);
         if (q.get('bas')) setTimeout(() => document.querySelectorAll('.defile').forEach(d => { d.style.scrollBehavior = 'auto'; d.scrollTop = 1e5; }), 1600);
         i.accueilli = !q.get('bienvenue');
+        // Nom du jeu : lu dans ses fichiers par le vrai launcher ; la maquette n'en affiche aucun (?titre=… pour en essayer un).
+        i.marque = 'Leonida Launcher'; i.titreJeu = q.get('titre') || null;
         if (q.get('sansSession')) i.derniereSession = null;
         // Capture publique : fond du jeu flouté (l'interface reste nette).
         if (q.get('flou')) { const s = document.createElement('style'); s.textContent = '#fond .art { filter: blur(' + q.get('flou') + 'px) saturate(1.05); transform: scale(1.12); }'; document.head.appendChild(s); }
@@ -50,15 +93,19 @@ window.MAQUETTE = (() => {
       }
       case 'runner.choisir': actif = p.id; return rpc('init', {});
       case 'langue.choisir': localStorage.setItem('langue', p.langue); return rpc('init', {});
-      case 'reglages.lire': { const v = await lire('reglages-' + (p.runner || actif)); v.verrou = !!q.get('jeu'); return v; }
+      case 'reglages.lire': {
+        if (q.get('t2')) return vueT2(); const v = await lire('reglages-' + (p.runner || actif)); v.verrou = !!q.get('jeu'); return v; }
       case 'presets.lister': return lire('presets-' + (p.runner || actif));
       case 'presets.apercu': return lire(`apercu-${p.runner || actif}-${p.id.replace(':', '-')}`).catch(() => ({ id: p.id, changements: [] }));
-      case 'historique.lister': return lire('historique-' + (p.runner || actif));
+      case 'historique.lister': if (q.get('t2')) return [];
+        return lire('historique-' + (p.runner || actif));
       case 'tests.lister': return lire('tests');
       case 'tests.options': return lire('tests-options');
       case 'tests.lire': return lire('test-' + p.id);
       case 'fenetre.deplacer': case 'fenetre.reduire': case 'fenetre.fermer': return null;
-      default: throw new Error(`Maquette : « ${m} » n'est disponible que dans le launcher.`);
+      default:
+        if (m.startsWith('sauvegardes.') && window.MAQUETTE_SAUV) return window.MAQUETTE_SAUV.rpc(m, p);
+        throw new Error(`Maquette : « ${m} » n'est disponible que dans le launcher.`);
     }
   }
 

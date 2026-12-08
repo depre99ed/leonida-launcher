@@ -1,6 +1,6 @@
-# Icônes originales pour la version publique « Leonida Launcher » : le VI / 6 de GTA VI bien
-# visible, dessiné avec une police de Windows (Segoe UI Black), sans reprendre le logo officiel
-# (pas de lettres en dégradé, pas de typographie Rockstar).
+# Icônes originales pour la version publique « Leonida Launcher » : un VI / 6 bien
+# visible, dessiné avec une police de Windows (Segoe UI Black), sans reprendre de logo existant
+# (pas de lettres en dégradé).
 # Écrit marque\propositions\<nom>.png (512 px), .ico (16 à 256 px) et apercu.png.
 import os
 from PIL import Image, ImageDraw, ImageFont

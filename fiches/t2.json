@@ -1,0 +1,68 @@
+{
+  "sections": {
+    "image": "Image",
+    "performance": "Performance",
+    "stabilite": "Stabilité",
+    "sauvegardes": "Sauvegardes",
+    "avance": "Avancé"
+  },
+  "essentielsPlus": {
+    "Affichage": [ "LARP_NO_TEARING" ]
+  },
+  "kv": {
+    "lancement-t2": [
+      { "cle": "LARP_DLSS_PRESET", "categorie": "image", "prochainLancement": true,
+        "nom": "Modèle DLSS",
+        "desc": "Modèle d'IA qui agrandit l'image (DLSS, NVIDIA). M par défaut ; K et J sont plus légers pour la carte ; L vise Ultra performance. Sans effet sans DLSS.",
+        "options": [ { "v": "", "l": "Par défaut (M)" }, { "v": "J", "l": "J" }, { "v": "K", "l": "K" }, { "v": "L", "l": "L" }, { "v": "M", "l": "M" } ] },
+      { "cle": "LARP_SHARPENING", "categorie": "image", "prochainLancement": true,
+        "nom": "Netteté de l'image agrandie",
+        "desc": "Accentue l'image après l'agrandissement (FSR ou DLSS). Trop fort, il crée des halos sur les contours. Sans effet avec l'upscaler du jeu.",
+        "options": [ { "v": "", "l": "Par défaut (aucune)" }, { "v": "0.25", "l": "Légère (0,25)" }, { "v": "0.5", "l": "Moyenne (0,5)" }, { "v": "0.75", "l": "Forte (0,75)" }, { "v": "1", "l": "Maximale (1)" } ] },
+      { "cle": "LARP_NO_TEARING", "categorie": "image", "prochainLancement": true,
+        "nom": "Anti-pulsation de l'image",
+        "desc": "Corrige une pulsation de luminosité vue sur certains écrans. Coût : plus de FreeSync ou G-SYNC, et jusqu'à une image de délai en plus.",
+        "options": [ { "v": "", "l": "Par défaut (non)" }, { "v": "1", "l": "Oui" } ] },
+      { "cle": "LARP_DLSSG_MVEC_SCALE", "categorie": "image", "prochainLancement": true, "experimental": true,
+        "nom": "Vecteurs de mouvement (génération d'images DLSS)",
+        "desc": "Essai : donne à DLSS les vecteurs de mouvement en échelle normalisée. Pas encore comparé en jeu : à tester avec la génération d'images active.",
+        "options": [ { "v": "", "l": "Par défaut (pixels)" }, { "v": "normalized", "l": "Normalisée" } ] },
+
+      { "cle": "LARP_BARRIERS", "categorie": "performance", "prochainLancement": true, "experimental": true,
+        "nom": "Barrières de la carte graphique",
+        "desc": "Retire des attentes inutiles entre étapes de la carte, pour gagner des images par seconde. Non validé : si l'image se corrompt ou que le jeu plante, remets sur Non.",
+        "options": [ { "v": "", "l": "Par défaut (non)" }, { "v": "dedup", "l": "Doublons seulement" }, { "v": "targeted", "l": "Ciblé" }, { "v": "all", "l": "Toutes" } ] },
+      { "cle": "LARP_RECORD_PRIORITY", "categorie": "performance", "prochainLancement": true,
+        "nom": "Priorité des fils de préparation",
+        "desc": "Monte la priorité des fils qui préparent les commandes graphiques. Utile seulement quand le processeur limite les images par seconde ; peut gêner le reste du PC.",
+        "options": [ { "v": "", "l": "Par défaut (non)" }, { "v": "above", "l": "Au-dessus de la normale" }, { "v": "1", "l": "Haute" } ] },
+      { "cle": "LARP_REFLEX_SLEEP", "categorie": "performance", "prochainLancement": true,
+        "nom": "Attente Reflex avant chaque image",
+        "desc": "Oui par défaut : réduit le délai manette-écran. Non peut donner un peu plus de débit, mais jusqu'à une image de délai en plus. Non testé sous Windows.",
+        "options": [ { "v": "", "l": "Par défaut (oui)" }, { "v": "0", "l": "Non" } ] },
+
+      { "cle": "LARP_ALLOCATOR_LIFE", "categorie": "stabilite", "prochainLancement": true,
+        "nom": "Recyclage de la mémoire des commandes",
+        "desc": "Stoppe la mémoire graphique qui gonfle au fil d'une longue partie (+0,8 Go par 15 min sans, stable avec). Effet mesuré sur AMD sous Linux seulement.",
+        "options": [ { "v": "", "l": "Par défaut (non)" }, { "v": "256", "l": "Oui (256)" } ] },
+
+      { "cle": "LARP_SAVE_ASSIST", "categorie": "sauvegardes", "prochainLancement": true,
+        "nom": "Assistant de sauvegarde",
+        "desc": "Un combo manette (LB + RB + croix bas, 1 s) ou une touche demande une sauvegarde au jeu, qui t'en propose une si tu n'en as pas fait depuis un moment.",
+        "options": [ { "v": "", "l": "Par défaut (non)" }, { "v": "1", "l": "Activé" }, { "v": "observe", "l": "Observer seulement" } ] },
+      { "cle": "LARP_SAVE_PROMPT_MIN", "categorie": "sauvegardes", "prochainLancement": true,
+        "nom": "Proposition de sauvegarde",
+        "desc": "Minutes sans sauvegarde avant que le jeu en propose une. Sans effet si l'assistant est désactivé.",
+        "options": [ { "v": "", "l": "Par défaut (15 min)" }, { "v": "0", "l": "Jamais" }, { "v": "5", "l": "5 min" }, { "v": "10", "l": "10 min" }, { "v": "20", "l": "20 min" }, { "v": "30", "l": "30 min" }, { "v": "60", "l": "60 min" } ] },
+      { "cle": "LARP_SAVE_KEY", "categorie": "sauvegardes", "prochainLancement": true,
+        "nom": "Touche de sauvegarde",
+        "desc": "Équivalent clavier du combo manette. F5 à F10 sont déjà pris par le jeu : le runner retombe alors sur F11.",
+        "options": [ { "v": "", "l": "Par défaut (F11)" }, { "v": "F12", "l": "F12" }, { "v": "none", "l": "Aucune" } ] },
+
+      { "cle": "LARP_CARD_TIMES", "categorie": "avance", "prochainLancement": true,
+        "nom": "Temps de chaque passe graphique",
+        "desc": "Écrit dans le journal le temps de la carte pour chaque passe graphique. Pour diagnostiquer un ralentissement ; peut coûter un peu de performance.",
+        "options": [ { "v": "", "l": "Par défaut (non)" }, { "v": "1", "l": "Oui" } ] }
+    ]
+  }
+}

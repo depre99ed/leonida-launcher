@@ -1,13 +1,13 @@
 using System.Runtime.InteropServices;
 using System.Text;
 
-namespace LauncherGTA6;
+namespace Leonida;
 
 // Appels Windows (fenêtre, processus, écran, mémoire).
 static class Natif
 {
     // Identifiant de barre des tâches partagé par le launcher et le jeu (BarreDesTaches, LARP_APP_ID).
-    public const string AppId = "LauncherGTA6.GrandTheftAutoVI";
+    public const string AppId = "Leonida.Launcher";
 
     [DllImport("dwmapi.dll")] static extern int DwmSetWindowAttribute(IntPtr hwnd, int attr, ref int value, int size);
     [DllImport("user32.dll")] public static extern bool ReleaseCapture();

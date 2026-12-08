@@ -1,4 +1,4 @@
-namespace LauncherGTA6;
+namespace Leonida;
 
 // Ce qu'on demande au banc : plusieurs variantes (runner + preset + réglages en plus), jouées
 // chacune « Passages » fois en alternance (A, B, A, B), depuis une copie de la sauvegarde du joueur.

@@ -3,12 +3,12 @@ using System.Text.Json.Nodes;
 using Microsoft.Web.WebView2.Core;
 using Microsoft.Web.WebView2.WinForms;
 
-namespace LauncherGTA6;
+namespace Leonida;
 
 // La fenêtre : sans bordure, l'interface (ui\) est affichée par WebView2.
 sealed class MainForm : Form
 {
-    public const string Titre = "Grand Theft Auto VI";
+    public static string Titre => Marque.Nom;
 
     readonly Hote hote = new();
     readonly WebView2 web = new();
@@ -152,6 +152,12 @@ sealed class MainForm : Form
                     e.Response = cw.Environment.CreateWebResourceResponse(flux, 200, "OK", "Content-Type: image/" + type + "\r\nCache-Control: no-cache");
                     return;
                 }
+            }
+            if (nom.StartsWith("sauvegardes/", StringComparison.Ordinal) && hote.CheminVignette(nom) is string vignette && File.Exists(vignette))
+            {
+                var flux = new FileStream(vignette, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
+                e.Response = cw.Environment.CreateWebResourceResponse(flux, 200, "OK", "Content-Type: image/jpeg\r\nCache-Control: max-age=3600");
+                return;
             }
             var dossier = hote.DossierJeu();
             string fichier = dossier == null ? null : nom switch

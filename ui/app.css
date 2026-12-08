@@ -1,4 +1,4 @@
-/* Launcher GTA VI — système visuel
+/* Leonida Launcher — système visuel
    Neutres : --bg < --s1 < --s2 < --s3 < --s4 (surfaces un peu plus claires), filets fins --line.
    Budget couleur :
      rose (accent unique) : bouton JOUER, icône de l'onglet actif, action principale d'un écran, barre de mesure ;
@@ -231,9 +231,10 @@ html.nav-clavier .jouer:focus { outline: 3px solid #fff; outline-offset: 4px; }
   display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 32px; align-items: center;
   padding: 14px 0; border-bottom: 1px solid var(--line);
 }
-.reglage .nom { font-weight: 500; display: flex; align-items: center; gap: 8px; }
+.reglage .nom { font-weight: 500; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
 .reglage .desc { font-size: 13px; color: var(--t2); margin-top: 2px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .reglage .note { font-size: 12px; color: var(--t3); margin-top: 4px; }
+.reglage .pastille { display: inline-flex; align-items: center; gap: 4px; padding: 1px 6px; border-radius: var(--r1); background: var(--s3); color: var(--t2); font-size: 11px; font-weight: 500; white-space: nowrap; }
 .reglage .nom .modifie { width: 6px; height: 6px; border-radius: 50%; background: var(--accent); flex: none; }
 .reglage.verrou .ctrl { opacity: .5; pointer-events: none; }
 .ctrl { display: flex; align-items: center; justify-content: flex-end; gap: 8px; }
@@ -359,6 +360,8 @@ input[type="range"].defaut::-webkit-slider-thumb { background: var(--t3); }
 .toast.part { opacity: 0; }
 
 /* ---------- presets ---------- */
+.presets-corps { display: grid; grid-template-columns: 260px minmax(0, 1fr); gap: 32px; }
+.presets-detail { min-width: 0; }
 .liste-presets { display: flex; flex-direction: column; gap: 2px; }
 .liste-presets .titre-section { border-bottom: 0; padding: 20px 12px 6px; }
 .liste-presets .titre-section:first-child { padding-top: 0; }
@@ -609,3 +612,158 @@ body[data-bienvenue] #fond::after { display: none; }
 }
 .jouer:disabled.verre::before { opacity: .5; }
 @media (prefers-reduced-motion: reduce) { .dock .curseur-onglet { transition: none; } }
+
+/* >>> verif-pc : « Ton PC », recherche du jeu, « Fichiers complets ? » (verif-pc.js) */
+.vi { flex: none; }
+.vi-ok { color: var(--ok); }
+.vi-limite { color: var(--attente); }
+.vi-insuffisant { color: var(--err); }
+.vi-info { color: var(--t3); }
+.verdict-pc { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 500; white-space: nowrap; }
+.verif-resume { display: flex; align-items: center; gap: 12px; padding: 4px 0 14px; }
+.verif-resume strong { font-weight: 600; }
+.verif-resume .btn { margin-left: auto; }
+.verif-resume .btn svg { margin-right: 6px; }
+.verif-groupe { padding: 18px 0 6px; font-size: 12px; color: var(--t3); border-bottom: 1px solid var(--line2); }
+.verif-ligne { display: grid; grid-template-columns: 112px minmax(0, 1fr); gap: 0 16px; padding: 12px 0; border-bottom: 1px solid var(--line); }
+.verif-ligne .verdict-pc { height: 20px; }
+.verif-ligne .cible { display: grid; grid-template-columns: minmax(120px, 210px) minmax(0, 1fr); gap: 2px 16px; }
+.verif-ligne .t { color: var(--t2); }
+.verif-ligne .val { font-weight: 500; word-break: break-word; }
+.verif-ligne .det { grid-column: 1 / -1; font-size: 12px; color: var(--t3); }
+.verif-conseil { margin-top: 24px; display: grid; gap: 8px; }
+.verif-conseil .titre-section { padding-top: 0; }
+.verif-conseil .l { display: grid; grid-template-columns: 112px minmax(0, 1fr); gap: 16px; font-size: 13px; color: var(--t2); }
+.verif-conseil .l b { font-weight: 500; color: var(--t1); }
+.verif-compact { margin-top: 12px; }
+.verif-compact .verif-resume { padding-bottom: 8px; }
+.verif-compact .verif-ligne { padding: 8px 0; }
+.verif-compact .verif-conseil { margin-top: 12px; }
+.verif-tout { margin-top: 10px; }
+.verif-tout > summary { cursor: pointer; width: max-content; color: var(--t2); font-size: 13px; text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--t3); }
+.verif-tout > summary:hover { color: var(--t1); }
+.verif-fichiers { padding: 12px 0; border-bottom: 1px solid var(--line); }
+.verif-sommaire { display: flex; align-items: center; gap: 8px; font-size: 13px; list-style: none; }
+.verif-sommaire strong { font-weight: 600; }
+.verif-sommaire .sous { margin-left: auto; color: var(--t3); font-size: 12px; }
+summary.verif-sommaire { cursor: pointer; }
+summary.verif-sommaire::-webkit-details-marker { display: none; }
+.verif-liste { list-style: none; margin: 10px 0 8px; display: grid; gap: 6px; }
+.verif-liste li { display: grid; grid-template-columns: 14px minmax(150px, 220px) minmax(0, 1fr); gap: 0 10px; font-size: 13px; align-items: start; }
+.verif-liste svg { margin-top: 2px; }
+.verif-liste .lib { color: var(--t2); }
+.verif-liste .det { font-size: 12px; color: var(--t3); }
+.dialogue.rech-jeu { width: 520px; }
+.rech-jeu .trouves { margin-top: 12px; display: grid; gap: 2px; }
+.rech-jeu .trouve { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 16px; align-items: center; padding: 8px 0; border-top: 1px solid var(--line); }
+.chemin-trouve { font-size: 13px; color: var(--t1); word-break: break-all; }
+.rech-jeu .trouve .sous, .radio .etiquette { font-size: 12px; color: var(--t3); }
+.radio .etiquette { margin-left: 6px; padding: 1px 6px; border-radius: var(--r1); background: var(--s3); color: var(--t2); }
+/* <<< verif-pc */
+/* ===== Sauvegardes (sauvegardes.js) ===== */
+/* Budget couleur : neutre ; vert = version actuellement dans le jeu ; rose = épingle active. */
+.aide.combo { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin-top: 12px; }
+.aide.combo .sep { color: var(--t3); }
+kbd {
+  font-family: "Cascadia Mono", Consolas, monospace; font-size: 12px; color: var(--t1);
+  padding: 1px 6px; border-radius: var(--r1); background: var(--s3); border: 1px solid var(--line2);
+}
+
+.sauv-groupe { max-width: 1000px; }
+.sauv-entete { display: flex; align-items: baseline; gap: 12px; padding: 28px 0 8px; border-bottom: 1px solid var(--line); }
+.sauv-entete h2 { font-size: 16px; line-height: 1.3; font-weight: 600; }
+.sauv-entete .compte { font-size: 12px; color: var(--t3); font-variant-numeric: tabular-nums; }
+.sauv-plus { margin-top: 8px; margin-left: -12px; }
+
+.ligne-sauv {
+  display: grid; grid-template-columns: 112px minmax(0, 1fr) auto auto; gap: 20px; align-items: center;
+  padding: 12px; margin: 0 -12px; border-bottom: 1px solid var(--line); border-radius: var(--r2);
+  transition: background-color var(--d1) var(--ease);
+}
+.ligne-sauv:hover { background: rgba(255, 255, 255, .03); }
+.ligne-sauv .vignette {
+  width: 112px; aspect-ratio: 16 / 9; border-radius: var(--r1); background: var(--s2); overflow: hidden;
+  display: grid; place-items: center; color: var(--t3);
+}
+.ligne-sauv .vignette img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.ligne-sauv .nom { display: flex; align-items: center; gap: 12px; font-weight: 500; min-width: 0; }
+.ligne-sauv .marque { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 400; color: var(--t2); white-space: nowrap; }
+.ligne-sauv .sous { display: block; font-size: 12px; color: var(--t3); margin-top: 2px; }
+.ligne-sauv .origine {
+  font-size: 12px; color: var(--t2); padding: 2px 8px; border-radius: var(--pilule); border: 1px solid var(--line2); white-space: nowrap;
+}
+.ligne-sauv .actions { display: flex; align-items: center; gap: 8px; }
+.epingle { padding: 0; width: 30px; }
+.epingle svg { transition: color var(--d1) var(--ease); }
+.epingle[aria-pressed="true"] { color: var(--accent); }
+.epingle[aria-pressed="true"] svg { fill: currentColor; }
+.epingle[aria-pressed="true"]:hover:not(:disabled) { color: var(--accent-h); }
+
+.sauv-attente .bloc { display: block; height: 12px; border-radius: 3px; background: var(--s2); }
+.sauv-attente .bloc.l1 { width: 220px; }
+.sauv-attente .bloc.l2 { width: 150px; margin-top: 8px; }
+
+/* Import */
+.dialogue.import { width: 720px; max-width: calc(100% - 64px); }
+.dialogue.import .aide { max-width: none; }
+.dialogue.import .lead { font-size: 16px; font-weight: 500; color: var(--t1); margin-top: 16px; }
+.liste-imp { margin-top: 16px; max-height: 340px; overflow-y: auto; border-top: 1px solid var(--line); }
+.ligne-imp {
+  display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 12px; align-items: center;
+  padding: 10px 8px; border-bottom: 1px solid var(--line); cursor: pointer; transition: background-color var(--d1) var(--ease);
+}
+.ligne-imp:hover { background: rgba(255, 255, 255, .03); }
+.ligne-imp input { accent-color: #f4f4f5; width: 15px; height: 15px; }
+.ligne-imp .nom { display: block; font-weight: 500; }
+.ligne-imp .sous { display: block; font-size: 12px; color: var(--t3); margin-top: 2px; }
+.etat-imp { font-size: 13px; color: var(--t3); white-space: nowrap; }
+.etat-imp.fort { color: var(--t1); font-weight: 500; }
+.dialogue.import .case-a-cocher { margin-top: 16px; }
+.dialogue.import .bandeau { margin: 16px 0 0; }
+.vide-import { display: flex; align-items: center; gap: 10px; margin-top: 24px; color: var(--t2); }
+.boutons-imp { display: flex; align-items: center; gap: 8px; }
+.boutons-imp .espace { flex: 1; }
+.liste-echecs { margin-top: 12px; display: grid; gap: 6px; font-size: 13px; }
+.ligne-echec { display: flex; align-items: flex-start; gap: 10px; }
+.ligne-echec .point { margin-top: 7px; }
+.recap-sauv { display: grid; gap: 2px; margin-top: 16px; padding: 12px 14px; border-radius: var(--r2); background: var(--s2); }
+.recap-sauv span { font-size: 12px; color: var(--t3); }
+/* ===== diagnostic et shaders : début (diagnostic.js) =====
+   Pas de couleur nouvelle : le point ambre dit « à préparer », le texte reste en gris neutres,
+   l'accent ne sert qu'au bouton principal du dialogue. */
+.alerte { flex-wrap: wrap; }
+.alerte .sous-alerte { color: var(--t2); }
+.dialogue.diag { width: 640px; max-height: calc(100vh - 96px); display: flex; flex-direction: column; }
+.dialogue.diag .boutons { flex: none; }
+.diag .diag-sous { font-size: 13px; color: var(--t2); margin-top: 6px; }
+.diag .diag-sous .sep { color: var(--t3); }
+.diag-corps { margin: 16px -8px 0 0; padding-right: 8px; overflow-y: auto; min-height: 0; user-select: text; }
+.diag-cause { padding: 16px 0; border-top: 1px solid var(--line2); }
+.diag-cause:first-child { padding-top: 0; border-top: 0; }
+.diag-tete { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; }
+.diag-tete h3 { font-size: 16px; font-weight: 600; line-height: 1.35; }
+.diag-certitude { flex: none; font-size: 12px; color: var(--t3); }
+.diag-cause p { font-size: 13px; }
+.diag-etiquette { display: block; margin-top: 12px; font-size: 12px; font-weight: 500; letter-spacing: .08em; text-transform: uppercase; color: var(--t3); }
+.dialogue .diag-solution { margin-top: 4px; color: var(--t1); }
+.diag-preuves { list-style: none; display: grid; gap: 4px; margin-top: 12px; }
+.diag-preuves li { font: 12px/1.45 ui-monospace, "Cascadia Mono", Consolas, monospace; color: var(--t3); word-break: break-word; }
+.diag-cause .boutons { margin-top: 12px; }
+.diag-extrait { margin-top: 8px; padding-top: 12px; border-top: 1px solid var(--line2); }
+.diag-extrait summary { cursor: pointer; font-size: 13px; color: var(--t2); }
+.diag-extrait summary:hover { color: var(--t1); }
+.diag-extrait pre { margin-top: 8px; max-height: 160px; overflow: auto; white-space: pre-wrap; word-break: break-word; font: 12px/1.45 ui-monospace, "Cascadia Mono", Consolas, monospace; color: var(--t3); }
+.dialogue .diag-rapport { flex: none; font-size: 13px; }
+.diag-grille { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 32px; }
+.diag-grille > div { padding: 10px 0; border-bottom: 1px solid var(--line); }
+.diag-grille dt { font-size: 12px; color: var(--t3); }
+.diag-grille dd { margin-top: 2px; font-size: 13px; font-weight: 500; }
+.diag-corps > p { font-size: 13px; }
+.dialogue .diag-alerte { display: flex; align-items: center; gap: 10px; color: var(--t1); }
+.shaders-prog .progression { margin-top: 20px; }
+.shaders-prog .rempli { transition: width var(--d3) var(--ease); }
+.shaders-prog .rempli.indetermine { transition: none; }
+.shaders-prog .sep { color: var(--t3); }
+.runner-actions .point { margin-left: 6px; }
+.diag-corps .vide { padding: 24px 0; }
+/* ===== diagnostic et shaders : fin ===== */

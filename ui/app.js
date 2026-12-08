@@ -32,6 +32,9 @@ const ICONES = {
   ouvrir: '<path d="M14 5h5v5M19 5l-8 8"/><path d="M17 14v4a1.5 1.5 0 0 1-1.5 1.5h-9A1.5 1.5 0 0 1 5 18V9a1.5 1.5 0 0 1 1.5-1.5H10"/>',
   rafraichir: '<path d="M19.5 12a7.5 7.5 0 1 1-2.2-5.3"/><path d="M19.5 4.5v4h-4"/>',
   retour: '<path d="M19 12H5M11 6l-6 6 6 6"/>',
+  horloge: '<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 1.8"/>',
+  flacon: '<path d="M9.5 4h5M10.5 4v5.5L5.6 18a1.6 1.6 0 0 0 1.4 2.4h10a1.6 1.6 0 0 0 1.4-2.4l-4.9-8.5V4"/><path d="M8 14.5h8"/>',
+  question: '<circle cx="12" cy="12" r="8.5"/><path d="M9.6 9.6a2.5 2.5 0 1 1 3.6 2.2c-.8.4-1.2 1-1.2 1.8M12 16.6v.01"/>',
 };
 const ic = (n, t = 16) =>
   `<svg width="${t}" height="${t}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONES[n]}</svg>`;
@@ -101,7 +104,9 @@ const S = {
   tst: {},
   run: { ouvert: null },
 };
-const ONGLETS = ['accueil', 'reglages', 'presets', 'tests', 'runners'];
+const ONGLETS = ['accueil', 'reglages', 'tests', 'runners'];
+// Les presets vivent dans Réglages (sous-menu « Presets »).
+const surPresets = () => S.onglet === 'reglages' && S.reg.sous === 'presets';
 const ra = () => S.init?.runners?.find(r => r.actif) || null;
 const nomRunner = r => r ? `${r.nom} ${r.version || ''}`.trim() : '';
 
@@ -156,6 +161,7 @@ function vueAccueil() {
   const s = S.session;
   const alerte = s && s.plantage && !j.enCours
     ? `<div class="alerte"><span class="point err"></span><span>Le jeu a planté ${quand(s.fin)}, après ${duree(s.dureeMin)}.</span>
+         ${typeof diagAlerte === 'function' ? diagAlerte(s) : ''}
          <button class="lien" data-a="ouvrir" data-quoi="plantages" data-runner="${esc(s.runner)}" data-k="voir-plantage">Voir le rapport</button></div>`
     : '';
 
@@ -176,7 +182,7 @@ function vueAccueil() {
   return `<section class="accueil">
     <div class="infos">
       <div class="etat-jeu"><span class="point ${e.point}"></span><span>${esc(e.texte)}</span></div>
-      <h1 class="titre-jeu">Grand Theft Auto VI</h1>
+      <h1 class="titre-jeu">${esc(S.init?.titreJeu || S.init?.marque || '')}</h1>
       <div class="contexte">${contexte.join('<span class="sep">·</span>')}</div>
       ${alerte}
       <div class="session" id="bloc-session">${j.enCours ? blocStats(S.stats) : blocSession(s)}</div>
@@ -228,9 +234,15 @@ function ligneReglage(fid, s, verrou) {
   const b = S.reg.brouillon;
   const val = b.has(k) ? b.get(k) : s.valeur;
   const note = s.impose ? `Remplacé au lancement par ${s.impose.source} : ${s.impose.variable} = ${s.impose.valeur}` : '';
+  // Pastilles : texte + icône (jamais la couleur seule).
+  const pastilles = [
+    s.experimental ? `<span class="pastille">${ic('flacon', 12)}Expérimental</span>` : '',
+    s.aConfirmer ? `<span class="pastille">${ic('question', 12)}À confirmer</span>` : '',
+    s.prochain ? `<span class="pastille">${ic('horloge', 12)}Au prochain lancement</span>` : '',
+  ].join('');
   return `<div class="reglage${verrou ? ' verrou' : ''}">
     <div>
-      <div class="nom">${b.has(k) ? '<span class="modifie" title="Changement non appliqué"></span>' : ''}${esc(s.nom)}</div>
+      <div class="nom">${b.has(k) ? '<span class="modifie" title="Changement non appliqué"></span>' : ''}${esc(s.nom)}${pastilles}</div>
       ${s.desc ? `<div class="desc">${esc(s.desc)}</div>` : ''}
       ${note ? `<div class="note">${esc(note)}</div>` : ''}
     </div>
@@ -250,26 +262,49 @@ function corpsEssentiels(v) {
   return html || vide('Pas d\'essentiels pour ce runner', 'Tous ses réglages sont dans Avancé.');
 }
 
+// Filtre de recherche commun à Lancement et Avancé : tous les mots doivent apparaître (sans accents).
+function filtreRecherche() {
+  const mots = sansAccents(S.reg.recherche.trim()).split(/\s+/).filter(Boolean)
+    .map(m => new RegExp('(^|[^a-z0-9])' + m.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')));
+  return s => mots.every(rx => rx.test(sansAccents(`${s.nom} ${s.cle.replace(/_/g, ' ')} ${s.desc}`)));
+}
+const barreRecherche = () => `<div class="recherche">${ic('chercher', 16)}<input class="champ" type="text" spellcheck="false" placeholder="Chercher un réglage (ombres, eau, textures…)"
+    value="${esc(S.reg.recherche)}" data-a="recherche" data-k="recherche"></div>`;
+// Un fichier de réglages de lancement a des catégories (T2's Daddy) quand ses sections ne portent pas le nom du fichier.
+const parCategories = f => (f.sections || []).some(sec => sec.id !== f.id);
+
 function corpsLancement(v) {
+  const trouve = filtreRecherche();
   let html = '';
+  let total = 0, cat = false;
   for (const f of v.fichiers || []) {
     if (f.format === 'larp-ini') continue;
+    if (parCategories(f)) {
+      if (!cat) { html += barreRecherche(); cat = true; }
+      if (f.erreur) { html += vide(f.nom, f.erreur); continue; }
+      for (const sec of f.sections) {
+        const lignes = sec.reglages.filter(trouve);
+        if (!lignes.length) continue;
+        total += lignes.length;
+        html += `<div class="titre-section">${esc(sec.nom)}</div>` + lignes.map(s => ligneReglage(f.id, s, v.verrou)).join('');
+      }
+      continue;
+    }
     html += `<div class="titre-section">${esc(f.nom)}</div>`;
     if (f.erreur) { html += vide('Lecture impossible', f.erreur); continue; }
     for (const sec of f.sections) html += sec.reglages.map(s => ligneReglage(f.id, s, v.verrou)).join('');
   }
+  if (cat && !total) html += vide('Aucun réglage trouvé', 'Essaie un autre mot : lancement, sauvegarde, DLSS, mémoire…');
   return html || vide('Rien à régler au lancement', 'Ce runner ne déclare pas de réglages de lancement.');
 }
 
 function corpsAvance(v) {
-  const mots = sansAccents(S.reg.recherche.trim()).split(/\s+/).filter(Boolean)
-    .map(m => new RegExp('(^|[^a-z0-9])' + m.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')));
-  const trouve = s => mots.every(rx => rx.test(sansAccents(`${s.nom} ${s.cle.replace(/_/g, ' ')} ${s.desc}`)));
-  let html = `<div class="recherche">${ic('chercher', 16)}<input class="champ" type="text" spellcheck="false" placeholder="Chercher un réglage (ombres, eau, textures…)"
-    value="${esc(S.reg.recherche)}" data-a="recherche" data-k="recherche"></div>`;
+  const trouve = filtreRecherche();
+  let html = barreRecherche();
   let total = 0;
   for (const f of v.fichiers || []) {
-    if (f.format !== 'larp-ini') continue;
+    // Les options à catégories du runner (T2's Daddy) se cherchent ici aussi, avec celles du jeu.
+    if (f.format !== 'larp-ini' && !parCategories(f)) continue;
     if (f.erreur) { html += vide(f.nom, f.erreur); continue; }
     for (const sec of f.sections) {
       const lignes = sec.reglages.filter(trouve);
@@ -307,17 +342,18 @@ function corpsHistorique() {
 function vueReglages() {
   const r = ra();
   const v = S.reg.runner === r?.id ? S.reg.vue : null;
-  const sous = [['essentiels', 'Essentiels'], ['lancement', 'Lancement'], ['avance', 'Avancé'], ['historique', 'Historique']];
+  const sous = [['essentiels', 'Essentiels'], ['lancement', 'Lancement'], ['avance', 'Avancé'], ['presets', 'Presets'], ['historique', 'Historique']];
   const nav = `<div class="sous-nav">${sous.map(([id, l]) =>
     `<button data-a="sousReg" data-s="${id}" data-k="sr-${id}" aria-current="${S.reg.sous === id}">${l}</button>`).join('')}</div>`;
   let corps;
   if (!r) corps = vide('Aucun runner', 'Ajoute un runner dans l\'onglet Runners.');
+  else if (S.reg.sous === 'presets') corps = corpsPresets();
   else if (!v) corps = `<div class="vide">Lecture des réglages…</div>`;
   else corps = ({ essentiels: corpsEssentiels, lancement: corpsLancement, avance: corpsAvance, historique: corpsHistorique })[S.reg.sous](v);
-  const verrou = v && v.verrou && S.reg.sous !== 'historique'
+  const verrou = v && v.verrou && S.reg.sous !== 'historique' && S.reg.sous !== 'presets'
     ? `<div class="bandeau">${ic('cadenas')}<span>Le jeu tourne : les réglages sont en lecture seule jusqu'à sa fermeture.</span></div>` : '';
   const n = S.reg.brouillon.size;
-  const barre = n && S.reg.sous !== 'historique'
+  const barre = n && S.reg.sous !== 'historique' && S.reg.sous !== 'presets'
     ? `<div class="barre-appliquer"><span class="compte">${plur(n, 'changement')} non ${n > 1 ? 'appliqués' : 'appliqué'}</span>
         <button class="btn discret" data-a="annulerBrouillon" data-k="ab">Annuler</button>
         <button class="btn principal" data-a="appliquer" data-k="ap" ${v && v.verrou ? 'disabled' : ''}>Appliquer</button></div>` : '';
@@ -332,7 +368,7 @@ function vueReglages() {
 /* ===================== presets ===================== */
 const TYPES = { profil: 'Profil prêt', config: 'Ta config' };
 
-function vuePresets() {
+function corpsPresets() {
   const r = ra();
   const L = S.pre.runner === r?.id ? S.pre.liste : null;
   const groupe = (titre, type, videTexte) => {
@@ -342,15 +378,12 @@ function vuePresets() {
           <span>${esc(p.nom)}</span>${p.actif ? `<span class="etiquette">${ic('coche', 14)}Chargé</span>` : ''}</button>`).join('')
       : `<div class="preset" style="cursor:default;color:var(--t3);font-size:13px">${videTexte}</div>`);
   };
-  const gauche = `<div class="colonne"><div class="boutons" style="margin-bottom:20px">
+  return `<div class="presets-corps"><div class="presets-liste"><div class="boutons" style="margin-bottom:20px">
       <button class="btn second" data-a="enregistrerPreset" data-k="pe" ${r ? '' : 'disabled'}>Enregistrer la config actuelle</button>
       <button class="btn discret" data-a="importerPreset" data-k="pi" ${r ? '' : 'disabled'}>Importer…</button>
     </div>
-    <div class="defile liste-presets" data-defile="pre-liste">${L ? groupe('Profils prêts', 'profil', '') + groupe('Mes configs', 'config', 'Aucune config enregistrée.') : '<div class="vide">Lecture…</div>'}</div></div>`;
-  return `<section class="page">
-    <div class="page-tete"><h1>Presets</h1><div class="meta">${esc(nomRunner(r))} · rangés par runner</div></div>
-    <div class="page-corps large">${gauche}<div class="colonne"><div class="defile" data-defile="pre-detail">${detailPreset(L)}</div></div></div>
-  </section>`;
+    <div class="liste-presets">${L ? groupe('Profils prêts', 'profil', '') + groupe('Mes configs', 'config', 'Aucune config enregistrée.') : '<div class="vide">Lecture…</div>'}</div></div>
+    <div class="presets-detail">${detailPreset(L)}</div></div>`;
 }
 
 function detailPreset(L) {
@@ -408,6 +441,7 @@ function vueRunners() {
         <button class="btn discret petit" data-a="ouvrir" data-quoi="dossier" data-runner="${esc(r.id)}" data-k="rd-${esc(r.id)}">Ouvrir le dossier</button>
         ${r.journal ? `<button class="btn discret petit" data-a="ouvrir" data-quoi="journal" data-runner="${esc(r.id)}" data-k="rj-${esc(r.id)}">Journal</button>` : ''}
         ${r.plantages ? `<button class="btn discret petit" data-a="ouvrir" data-quoi="plantages" data-runner="${esc(r.id)}" data-k="rp-${esc(r.id)}">Plantages</button>` : ''}
+        ${typeof diagBoutons === 'function' ? diagBoutons(r) : ''}
         ${outils}
         <button class="btn discret petit" data-a="retirerRunner" data-id="${esc(r.id)}" data-k="rr-${esc(r.id)}">Retirer</button>
       </div>` : ''}
@@ -433,12 +467,13 @@ function vueRunners() {
       </div>
       <div class="pc"><div class="titre-section">Ce PC</div><dl class="pc-grille">${pcItems.map(([t, v]) =>
         `<div><dt>${t}</dt><dd>${esc(v || '—')}</dd></div>`).join('')}</dl></div>
+      ${typeof blocVerifPC === 'function' ? blocVerifPC() : ''}
     </div></div></div>
   </section>`;
 }
 
 /* ===================== rendu et navigation ===================== */
-const VUES = { accueil: vueAccueil, reglages: vueReglages, presets: vuePresets, tests: () => vueTests(), runners: vueRunners };
+const VUES = { accueil: vueAccueil, reglages: vueReglages, tests: () => vueTests(), runners: vueRunners };
 
 function rendre(entree = false) {
   const vue = $('#vue');
@@ -488,7 +523,8 @@ function placerCurseurOnglet(animer = true) {
 }
 
 function allerA(cible) {
-  const [o, sous] = String(cible).split(':');
+  let [o, sous] = String(cible).split(':');
+  if (o === 'presets') { o = 'reglages'; sous = 'presets'; }   // ancien onglet, maintenant dans Réglages
   if (!ONGLETS.includes(o)) return;
   if (o === 'reglages' && sous) S.reg.sous = sous;
   if (o === 'tests' && S.onglet !== 'tests' && S.tst.vue !== 'resultat') S.tst.vue = 'liste';
@@ -511,21 +547,24 @@ async function charger(o) {
   if (!r) return;
   try {
     if (o === 'reglages') {
-      if (S.reg.runner !== r.id || !S.reg.vue) await rechargerReglages();
+      // Runner T2's Daddy : le menu du jeu a pu changer son launcher.ini, on relit à chaque ouverture.
+      if (S.reg.runner !== r.id || !S.reg.vue || S.reg.vue.t2) await rechargerReglages();
       if (S.reg.sous === 'historique') await rechargerHisto();
-    } else if (o === 'presets') {
-      await rechargerPresets();
-      if (!S.pre.choix && S.pre.liste && S.pre.liste.length) {
-        const actif = S.pre.liste.find(p => p.actif);
-        S.pre.choix = (actif || S.pre.liste[0]).id;
-      }
-      await rechargerApercu();
+      if (S.reg.sous === 'presets') await chargerPresets();
     } else if (o === 'tests') {
       await chargerTests();
     }
   } catch (e) { toast(e.message, 'err'); }
 }
 
+async function chargerPresets() {
+  await rechargerPresets();
+  if (!S.pre.choix && S.pre.liste && S.pre.liste.length) {
+    const actif = S.pre.liste.find(p => p.actif);
+    S.pre.choix = (actif || S.pre.liste[0]).id;
+  }
+  await rechargerApercu();
+}
 async function rechargerReglages() {
   const r = ra();
   if (!r) return;
@@ -550,14 +589,14 @@ async function rechargerPresets() {
   S.pre.runner = r.id;
   S.pre.liste = l;
   if (S.pre.choix && !l.some(p => p.id === S.pre.choix)) S.pre.choix = null;
-  if (S.onglet === 'presets' || S.onglet === 'tests') rendre();
+  if (surPresets() || S.onglet === 'tests') rendre();
 }
 async function rechargerApercu() {
   const r = ra();
   if (!r || !S.pre.choix) return;
   const id = S.pre.choix;
   const a = await rpc('presets.apercu', { runner: r.id, id });
-  if (S.pre.choix === id) { S.pre.apercu = a; if (S.onglet === 'presets') rendre(); }
+  if (S.pre.choix === id) { S.pre.apercu = a; if (surPresets()) rendre(); }
 }
 async function rechargerInit() {
   S.init = await rpc('init');
@@ -698,6 +737,8 @@ const ACTIONS = {
   sousReg: el => {
     S.reg.sous = el.dataset.s;
     if (S.reg.sous === 'historique') { S.reg.histo = null; essayer(rechargerHisto); }
+    if (S.reg.sous === 'presets') essayer(chargerPresets);
+    else if (!S.reg.vue && ra()) essayer(rechargerReglages);
     rendre();
   },
   valeur: el => { poserValeur(el.dataset.f, el.dataset.c, el.dataset.v); rendre(); },

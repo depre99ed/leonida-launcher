@@ -38,6 +38,7 @@ sur('installation', d => {
 async function formulaireInstallation({ fichiers, nom, source }) {
   const autres = (S.init?.runners || []).filter(r => r.testable);
   const actif = ra();
+  const resumePC = typeof resumePCFormulaire === 'function' ? await resumePCFormulaire() : '';
   const liste = fichiers && fichiers.length > 1
     ? `<div class="formulaire-ligne"><span class="libelle">Fichier</span><div class="radios">${fichiers.map((f, i) =>
         `<label class="radio"><input type="radio" name="fichier" value="${i}" ${i === 0 ? 'checked' : ''}><span>${esc(f.nom)}${f.taille ? ` <span class="sous">· ${taille(f.taille)}</span>` : ''}${i === 0 ? ' <span class="sous">· conseillé pour ce PC</span>' : ''}</span></label>`).join('')}</div></div>`
@@ -45,6 +46,7 @@ async function formulaireInstallation({ fichiers, nom, source }) {
   const r = await dialogue({
     titre: 'Installer ce runner', large: true, texte: source,
     html: `<div class="formulaire">
+      ${resumePC}
       ${liste}
       <label>Nom<input class="champ" name="nom" type="text" spellcheck="false" value="${esc(nom)}"></label>
       ${autres.length && actif ? `<label class="case-a-cocher"><input type="checkbox" name="copier" checked><span>Copier mes sauvegardes et réglages de ${esc(nomRunner(actif))}<span class="sous"> · une vraie copie : l'original n'est pas touché</span></span></label>` : ''}
@@ -161,7 +163,7 @@ function blocJeu() {
         <div class="chemin">${esc(d || `Le dossier qui contient game_scarlett_master.exe (les fichiers du jeu ne sont pas fournis).`)}</div></div>
       <div class="boutons"><button class="btn discret petit" data-a="chercherJeu" data-k="cj">Rechercher</button>
         <button class="btn second petit" data-a="parcourirJeu" data-k="pj">Choisir le dossier…</button></div>
-    </div></div>`;
+    </div>${typeof detailFichiersJeu === 'function' ? detailFichiersJeu() : ''}</div>`;
 }
 
 function bandeauMajLauncher() {
@@ -194,7 +196,7 @@ function vueBienvenue() {
   };
   const cls = n => n === courante ? 'principal' : 'discret';
   const preuve = defaut && !runners.length && jeu ? `<div class="preuve">
-      <button class="preuve-image" data-a="voirPreuve" data-k="b-pv" title="Voir la comparaison"><img src="preuves/comparaison-${Langue.code === 'en' ? 'en' : 'fr'}.jpg" alt="Comparaison LARP optimisée et Causeway"></button>
+      <button class="preuve-image" data-a="voirPreuve" data-k="b-pv" title="Voir la comparaison"><img src="preuves/comparaison-${Langue.code === 'en' ? 'en' : 'fr'}.jpg" alt="Comparaison T2's Daddy et Causeway"></button>
       <div class="preuve-texte"><strong>37 fps contre 29</strong> avec Causeway 1.3, pour la même image.
         <span class="sous">Mesuré par le test automatique du launcher (même sauvegarde, même vue, mêmes réglages) sur RTX 5070 et i5-14600K.</span>
         <button class="lien" data-a="voirPreuve" data-k="b-pv2">Voir la comparaison</button></div>
@@ -209,13 +211,14 @@ function vueBienvenue() {
   return `<section class="accueil bienvenue">
     <div class="infos">
       <div class="etat-jeu"><span class="point"></span><span>Bienvenue</span></div>
-      <h1 class="titre-jeu">Grand Theft Auto VI</h1>
+      <h1 class="titre-jeu">${esc(S.init?.titreJeu || S.init?.marque || '')}</h1>
       <div class="contexte">Trois étapes, puis tu joues.</div>
       <div class="etapes-bienvenue">
         ${etape(1, !!jeu, 'Trouve le jeu', jeu ? esc(jeu) : 'Le launcher cherche le dossier qui contient game_scarlett_master.exe sur tes disques. Les fichiers du jeu ne sont pas fournis.',
           `<button class="btn ${jeu ? 'discret' : 'principal'} petit" data-a="chercherJeu" data-k="b-cj">${jeu ? 'Chercher ailleurs' : 'Rechercher le jeu'}</button>
-           <button class="btn discret petit" data-a="parcourirJeu" data-k="b-pj">Choisir le dossier…</button>`)}
-        ${etape(2, runners.length > 0, 'Installe le runner', texteRunner, actionsRunner, preuve)}
+           <button class="btn discret petit" data-a="parcourirJeu" data-k="b-pj">Choisir le dossier…</button>`,
+          typeof detailFichiersJeu === 'function' ? detailFichiersJeu() : '')}
+        ${etape(2, runners.length > 0, 'Installe le runner', texteRunner, actionsRunner, preuve + (!runners.length && typeof blocVerifPCCompact === 'function' ? blocVerifPCCompact() : ''))}
         ${etape(3, false, 'Règle pour ton PC', 'Un test automatique d\'environ 10 min essaie plusieurs réglages sur ton PC et garde le plus beau qui tient 30 fps.',
           `<button class="btn ${cls(3)} petit" data-a="testAuto" data-k="b-ta" ${jeu && runners.length ? '' : 'disabled'}>Trouver mes réglages</button>`)}
       </div>

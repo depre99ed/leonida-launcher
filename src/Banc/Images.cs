@@ -4,7 +4,7 @@ using System.Drawing.Imaging;
 using System.Drawing.Text;
 using System.Runtime.InteropServices;
 
-namespace LauncherGTA6;
+namespace Leonida;
 
 // Captures du jeu pendant un test, étiquette en haut à gauche, comparaison d'images, image récap.
 static class Images

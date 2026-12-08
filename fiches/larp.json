@@ -199,6 +199,8 @@
         { "v": "", "l": "Par défaut" }, { "v": "borderless", "l": "Sans bordure" }, { "v": "windowed", "l": "Fenêtré" } ] },
       { "cle": "LARP_PROMPTS", "nom": "Icônes des boutons", "desc": "Icônes affichées en jeu. Auto suit la dernière manette ou le clavier utilisés.", "options": [
         { "v": "", "l": "Auto" }, { "v": "xbox", "l": "Xbox" }, { "v": "playstation", "l": "PlayStation" }, { "v": "keys", "l": "Clavier" } ] },
+      { "cle": "game_intro", "nom": "Intro du jeu", "desc": "Joue l'intro du jeu (logos et séquence d'ouverture) avant le menu, au lieu de la passer. Les tests automatiques la passent toujours.", "options": [
+        { "v": "", "l": "Passée (par défaut)" }, { "v": "1", "l": "Jouée" } ] },
       { "cle": "compile_threads", "nom": "Fils de compilation", "desc": "Fils qui préparent les shaders. Chacun prend environ 0,5 Go de RAM.", "options": [
         { "v": "auto", "l": "Auto" }, { "v": "4", "l": "4" }, { "v": "6", "l": "6" }, { "v": "8", "l": "8" }, { "v": "12", "l": "12" }, { "v": "16", "l": "16" } ] }
     ],
