@@ -2,7 +2,7 @@
 
 Launcher pour GTA VI sur PC · Launcher for GTA VI on PC
 
-![Leonida Launcher](docs/capture.png)
+![Leonida Launcher](docs/capture.jpg)
 
 **[Télécharger · Download](https://github.com/depre99ed/leonida-launcher/releases/latest)** — Windows 10/11 64 bits
 
