@@ -35,9 +35,14 @@ window.MAQUETTE = (() => {
         if (q.get('vue')) setTimeout(() => { S.tst.vue = q.get('vue'); rendre(); }, 900);
         if (q.get('bas')) setTimeout(() => document.querySelectorAll('.defile').forEach(d => { d.style.scrollBehavior = 'auto'; d.scrollTop = 1e5; }), 1600);
         i.accueilli = !q.get('bienvenue');
-        i.langue = localStorage.getItem('langue') || i.langue;
+        if (q.get('sansSession')) i.derniereSession = null;
+        // Capture publique : fond du jeu flouté (l'interface reste nette).
+        if (q.get('flou')) { const s = document.createElement('style'); s.textContent = '#fond .art { filter: blur(' + q.get('flou') + 'px) saturate(1.05); transform: scale(1.12); }'; document.head.appendChild(s); }
+        i.langue = q.get('lang') || localStorage.getItem('langue') || i.langue;
         if (q.get('bienvenue') === 'vide') { i.runners = []; i.dossierJeu = null; i.actif = null; }
-        if (q.get('defaut')) i.runnerDefaut = { nom: 'LARP optimisée', depot: 'exemple/larp-optimisee' };
+        if (q.get('defaut')) i.runnerDefaut = { nom: 'LARP optimisée', depot: 'depre99ed/larp' };
+        if (q.get('bienvenue') === 'jeu') { i.runners = []; i.actif = null; }
+        if (q.get('bienvenue') === 'vide') i.fond = false;
         if (q.get('majlauncher')) i.majLauncher = { version: '1.1.0', nom: 'launcher-portable.zip' };
         // Session d'exemple, seulement pour vérifier la mise en page.
         if (q.get('session')) i.derniereSession = { runner: actif, preset: 'Qualité', fin: new Date(Date.now() - 86400000).toISOString(), dureeMin: 72, fpsMoy: 41.3, fps5: 33, plantage: q.get('session') === 'plantage' };

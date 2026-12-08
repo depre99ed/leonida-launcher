@@ -145,7 +145,9 @@ function blocSession(s) {
 }
 
 function vueAccueil() {
-  if (typeof besoinBienvenue === 'function' && besoinBienvenue()) return vueBienvenue();
+  const bienvenue = typeof besoinBienvenue === 'function' && besoinBienvenue();
+  document.body.toggleAttribute('data-bienvenue', bienvenue);
+  if (bienvenue) return vueBienvenue();
   const r = ra();
   const j = S.jeu;
   const e = etatJeu();

@@ -637,13 +637,27 @@ for (let n = 8; n >= 2; n--) {
 }
 
 /* ================================ SORTIE ================================== */
-const lignesDico = Object.entries(dico).map(([k, v]) => `    ${JSON.stringify(k)}: ${JSON.stringify(v)},`);
 // Runners dont le moteur doit d'abord être installé par un premier lancement (Causeway).
 M(/^(.+) ne peut pas être testé : lance (.+) une fois avec JOUER : il installe son moteur au premier lancement$/, '$1 cannot be tested: start $2 once with PLAY, it installs its engine on first launch');
 M(/^lance (.+) une fois avec JOUER : il installe son moteur au premier lancement$/, 'start $1 once with PLAY, it installs its engine on first launch');
 M(/^(.+) ne peut pas être testé : (.+)$/, '$1 cannot be tested: $2');
 D('pas de moteur LARP à lancer directement', 'no LARP engine to start directly');
 
+// Guide du premier lancement (étapes une à une, preuve du runner conseillé).
+D('Trouve le jeu', 'Find the game');
+D('Installe le runner', 'Install the runner');
+D('Règle pour ton PC', 'Tune it for your PC');
+D("Le programme qui fait tourner le jeu sur PC. Trouve d'abord le jeu.", 'The program that runs the game on PC. Find the game first.');
+M(/^Le programme qui fait tourner le jeu sur PC\. On conseille (.+), la plus rapide que nous ayons mesurée :$/, 'The program that runs the game on PC. We recommend $1, the fastest we measured:');
+D('37 fps contre 29', '37 fps vs 29');
+D('avec Causeway 1.3, pour la même image.', 'with Causeway 1.3, for the same image.');
+D('Mesuré par le test automatique du launcher (même sauvegarde, même vue, mêmes réglages) sur RTX 5070 et i5-14600K.', "Measured by the launcher's automatic test (same save, same view, same settings) on an RTX 5070 and i5-14600K.");
+D('Voir la comparaison', 'See the comparison');
+D('Un autre runner…', 'Another runner…');
+D('Plus tard, jouer', 'Later, play');
+M(/^Installer (?!ce runner$)(.+)$/, 'Install $1');
+
+const lignesDico = Object.entries(dico).map(([k, v]) => `    ${JSON.stringify(k)}: ${JSON.stringify(v)},`);
 const lignesMotifs = motifs.map(([rx, rep]) => `    [${String(rx)}, ${JSON.stringify(rep)}],`);
 const texte = `'use strict';
 /* Interface en anglais : le code écrit en français, langue.js remplace chaque texte affiché.

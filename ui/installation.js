@@ -177,32 +177,50 @@ function besoinBienvenue() {
   return i && (!i.accueilli || !i.runners.length || !i.dossierJeu) && !S.jeu.enCours && !S.tst.banc;
 }
 
+// Guide du premier lancement : une étape à la fois (seule l'étape en cours est active et a le
+// bouton principal), et une preuve réelle à côté du runner conseillé.
 function vueBienvenue() {
   const i = S.init;
   const jeu = i.dossierJeu;
   const runners = i.runners || [];
   const defaut = i.runnerDefaut;
-  const etape = (n, fait, titre, texte, actions) => `<div class="etape-bienvenue${fait ? ' faite' : ''}">
-      <span class="rond">${fait ? ic('coche', 14) : n}</span>
-      <div><h3>${titre}</h3><p>${texte}</p>${actions ? `<div class="boutons">${actions}</div>` : ''}</div></div>`;
   const r = ra();
+  const courante = !jeu ? 1 : !runners.length ? 2 : 3;
+  const etape = (n, fait, titre, texte, actions, plus = '') => {
+    const etat = fait ? ' faite' : n === courante ? ' courante' : n > courante ? ' a-venir' : '';
+    return `<div class="etape-bienvenue${etat}">
+      <span class="rond">${fait ? ic('coche', 14) : n}</span>
+      <div><h3>${titre}</h3><p>${texte}</p>${plus}${actions ? `<div class="boutons">${actions}</div>` : ''}</div></div>`;
+  };
+  const cls = n => n === courante ? 'principal' : 'discret';
+  const preuve = defaut && !runners.length && jeu ? `<div class="preuve">
+      <button class="preuve-image" data-a="voirPreuve" data-k="b-pv" title="Voir la comparaison"><img src="preuves/comparaison-${Langue.code === 'en' ? 'en' : 'fr'}.jpg" alt="Comparaison LARP optimisée et Causeway"></button>
+      <div class="preuve-texte"><strong>37 fps contre 29</strong> avec Causeway 1.3, pour la même image.
+        <span class="sous">Mesuré par le test automatique du launcher (même sauvegarde, même vue, mêmes réglages) sur RTX 5070 et i5-14600K.</span>
+        <button class="lien" data-a="voirPreuve" data-k="b-pv2">Voir la comparaison</button></div>
+    </div>` : '';
+  const texteRunner = runners.length
+    ? `${esc(nomRunner(r))}${runners.length > 1 ? ` et ${plur(runners.length - 1, 'autre')}` : ''}`
+    : !jeu ? 'Le programme qui fait tourner le jeu sur PC. Trouve d\'abord le jeu.'
+    : defaut ? `Le programme qui fait tourner le jeu sur PC. On conseille ${esc(defaut.nom)}, la plus rapide que nous ayons mesurée :`
+    : 'Le programme qui fait tourner le jeu sur PC.';
+  const actionsRunner = runners.length ? '' : `${defaut ? `<button class="btn ${cls(2)} petit" data-a="installerDefaut" data-k="b-id" ${jeu ? '' : 'disabled'}>Installer ${esc(defaut.nom)}</button>` : ''}
+      <button class="btn ${defaut ? 'discret' : cls(2)} petit" data-a="ajouterRunner" data-k="b-ar" ${jeu ? '' : 'disabled'}>${defaut ? 'Un autre runner…' : 'Ajouter un runner…'}</button>`;
   return `<section class="accueil bienvenue">
     <div class="infos">
       <div class="etat-jeu"><span class="point"></span><span>Bienvenue</span></div>
       <h1 class="titre-jeu">Grand Theft Auto VI</h1>
       <div class="contexte">Trois étapes, puis tu joues.</div>
       <div class="etapes-bienvenue">
-        ${etape(1, !!jeu, 'Le jeu', jeu ? esc(jeu) : 'Le launcher cherche le dossier qui contient game_scarlett_master.exe sur tes disques. Les fichiers du jeu ne sont pas fournis.',
+        ${etape(1, !!jeu, 'Trouve le jeu', jeu ? esc(jeu) : 'Le launcher cherche le dossier qui contient game_scarlett_master.exe sur tes disques. Les fichiers du jeu ne sont pas fournis.',
           `<button class="btn ${jeu ? 'discret' : 'principal'} petit" data-a="chercherJeu" data-k="b-cj">${jeu ? 'Chercher ailleurs' : 'Rechercher le jeu'}</button>
            <button class="btn discret petit" data-a="parcourirJeu" data-k="b-pj">Choisir le dossier…</button>`)}
-        ${etape(2, runners.length > 0, 'Le runner', runners.length ? `${esc(nomRunner(r))}${runners.length > 1 ? ` et ${plur(runners.length - 1, 'autre')}` : ''}` : 'Le programme qui fait tourner le jeu sur PC.',
-          runners.length ? '' : `${defaut ? `<button class="btn principal petit" data-a="installerDefaut" data-k="b-id">Installer ${esc(defaut.nom)} (conseillé)</button>` : ''}
-            <button class="btn ${defaut ? 'discret' : 'principal'} petit" data-a="ajouterRunner" data-k="b-ar">Ajouter un runner…</button>`)}
-        ${etape(3, false, 'Les réglages', 'Un test automatique d\'environ 10 min essaie plusieurs réglages sur ton PC et garde le plus beau qui tient 30 fps.',
-          `<button class="btn ${jeu && runners.length ? 'second' : 'discret'} petit" data-a="testAuto" data-k="b-ta" ${jeu && runners.length ? '' : 'disabled'}>Trouver mes réglages</button>`)}
+        ${etape(2, runners.length > 0, 'Installe le runner', texteRunner, actionsRunner, preuve)}
+        ${etape(3, false, 'Règle pour ton PC', 'Un test automatique d\'environ 10 min essaie plusieurs réglages sur ton PC et garde le plus beau qui tient 30 fps.',
+          `<button class="btn ${cls(3)} petit" data-a="testAuto" data-k="b-ta" ${jeu && runners.length ? '' : 'disabled'}>Trouver mes réglages</button>`)}
       </div>
     </div>
-    <div class="action"><button class="btn second" data-a="terminerBienvenue" data-k="b-fin" ${jeu && runners.length ? '' : 'disabled'}>C'est bon, jouer</button></div>
+    <div class="action"><button class="btn ${courante === 3 ? 'second' : 'discret'}" data-a="terminerBienvenue" data-k="b-fin" ${jeu && runners.length ? '' : 'disabled'}>${courante === 3 ? 'Plus tard, jouer' : 'C\'est bon, jouer'}</button></div>
   </section>`;
 }
 
@@ -217,6 +235,13 @@ Object.assign(ACTIONS, {
     if (d) ajouterDepuisLien(`https://github.com/${d.depot}`);
   },
   chercherJeu: () => chercherJeu(),
+  voirPreuve: () => {
+    fermerCouche();
+    const c = $('#couche');
+    c.innerHTML = `<div class="voile visionneuse" data-reel="0"><img src="preuves/comparaison-${Langue.code === 'en' ? 'en' : 'fr'}.jpg" alt=""><p class="aide">Clic : taille réelle · Échap : fermer</p></div>`;
+    const v = c.firstElementChild;
+    v.addEventListener('click', () => { v.dataset.reel = v.dataset.reel === '1' ? '0' : '1'; });
+  },
   parcourirJeu: () => essayer(async () => {
     const i = await rpc('jeu.parcourir');
     if (i) { S.init = i; toast('Dossier du jeu enregistré.', 'ok'); rendre(); }

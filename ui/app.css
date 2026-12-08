@@ -560,6 +560,13 @@ table.resultats { width: 100%; border-collapse: collapse; font-size: 13px; margi
 .maj-launcher { max-width: 920px; }
 .maj-launcher .btn { margin-left: auto; }
 .bienvenue .infos { max-width: 720px; }
+/* Guide du premier lancement : l'image du jeu reste en fond, foncée et floue, pour que le texte se lise. */
+.accueil.bienvenue { align-items: center; padding-top: 56px; }
+body[data-bienvenue] #fond .art { filter: blur(18px) brightness(.38) saturate(.9); transform: scale(1.06); }
+body[data-bienvenue] #fond::after { display: none; }
+.bienvenue .titre-jeu { font-size: 36px; }
+.bienvenue .etapes-bienvenue { margin-top: 16px; }
+.bienvenue .etape-bienvenue { padding: 12px 0; }
 .etapes-bienvenue { margin-top: 24px; display: grid; gap: 0; }
 .etape-bienvenue { display: grid; grid-template-columns: 28px minmax(0, 1fr); gap: 16px; padding: 14px 0; border-top: 1px solid var(--line2); }
 .etape-bienvenue .rond {
@@ -570,6 +577,15 @@ table.resultats { width: 100%; border-collapse: collapse; font-size: 13px; margi
 .etape-bienvenue h3 { font-size: 16px; font-weight: 600; line-height: 26px; }
 .etape-bienvenue p { color: var(--t2); font-size: 13px; margin-top: 2px; word-break: break-word; }
 .etape-bienvenue .boutons { margin-top: 10px; }
+.etape-bienvenue.a-venir h3, .etape-bienvenue.a-venir p { color: var(--t3); }
+.etape-bienvenue.courante .rond { border-color: var(--t1); color: var(--t1); }
+.preuve { display: grid; grid-template-columns: 176px minmax(0, 1fr); gap: 16px; align-items: center; margin-top: 12px; }
+.preuve-image { display: block; border-radius: var(--r2); overflow: hidden; background: var(--s2); transition: opacity var(--d1); }
+.preuve-image:hover { opacity: .88; }
+.preuve-image img { display: block; width: 176px; height: 88px; object-fit: cover; object-position: center 40%; }
+.preuve-texte { font-size: 13px; color: var(--t2); display: grid; gap: 4px; justify-items: start; }
+.preuve-texte strong { color: var(--t1); font-weight: 600; font-size: 15px; }
+.preuve-texte .sous { color: var(--t3); font-size: 12px; }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 1ms !important; transition-duration: 1ms !important; scroll-behavior: auto !important; }
