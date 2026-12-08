@@ -1,0 +1,261 @@
+namespace LauncherGTA6;
+
+sealed class FicheCle { public string Nom, Desc; public Dictionary<string, string> Valeurs; }
+sealed class DefinitionKv { public string Cle, Nom, Desc; public List<OptionValeur> Options; public bool Libre; }
+sealed class RefReglage { public string Fichier, Cle; }
+sealed class Groupe { public string Titre; public List<RefReglage> Reglages; }
+sealed class PresetFiche { public string Id, Nom, Desc; public Dictionary<string, Dictionary<string, string>> Valeurs; }
+
+// Fiche d'une famille de runners (fiches\larp.json) : noms français, essentiels, réglages de lancement, presets.
+sealed class Fiche
+{
+    public Dictionary<string, FicheCle> Cles = new();
+    public Dictionary<string, string> Valeurs = new();
+    public Dictionary<string, string> Sections = new();
+    public List<Groupe> Essentiels = new();
+    public Dictionary<string, List<DefinitionKv>> Kv = new();
+    public List<PresetFiche> Profils = new();
+
+    // Surcouche anglaise (<nom>.en.json) : libellés des valeurs, sections, titres des groupes,
+    // réglages de lancement et profils. Les noms des réglages du jeu viennent alors du settings.ini
+    // lui-même (déjà en anglais).
+    sealed class Surcouche
+    {
+        public Dictionary<string, string> Valeurs, Sections;
+        public List<string> Essentiels;
+        public Dictionary<string, List<DefinitionKv>> Kv;
+        public Dictionary<string, PresetFiche> Profils;
+        public Dictionary<string, FicheCle> Cles;      // libellés de valeurs propres à une clé (ex. upscaler « off »)
+    }
+
+    public static Fiche Charger(string nom, string langue = "fr")
+    {
+        var f = string.IsNullOrEmpty(nom) ? null : Json.Lire<Fiche>(Path.Combine(Dossiers.Fiches, nom + ".json"));
+        f ??= new Fiche();
+        f.Cles ??= new(); f.Valeurs ??= new(); f.Sections ??= new(); f.Essentiels ??= new(); f.Kv ??= new(); f.Profils ??= new();
+        if (langue == "en" && !string.IsNullOrEmpty(nom) && Json.Lire<Surcouche>(Path.Combine(Dossiers.Fiches, nom + ".en.json")) is Surcouche s)
+        {
+            f.Cles = s.Cles ?? new();
+            if (s.Valeurs != null) f.Valeurs = s.Valeurs;
+            if (s.Sections != null) f.Sections = s.Sections;
+            if (s.Kv != null) foreach (var (k, v) in s.Kv) f.Kv[k] = v;
+            if (s.Essentiels != null) for (int i = 0; i < Math.Min(s.Essentiels.Count, f.Essentiels.Count); i++) f.Essentiels[i].Titre = s.Essentiels[i];
+            if (s.Profils != null) foreach (var p in f.Profils) if (s.Profils.TryGetValue(p.Id, out var t)) { p.Nom = t.Nom ?? p.Nom; p.Desc = t.Desc ?? p.Desc; }
+        }
+        else if (langue == "en") f.Cles = new();
+        return f;
+    }
+
+    public string Etiquette(string cle, string v)
+    {
+        if (v == null) return "";
+        if (cle != null && Cles.TryGetValue(cle, out var c) && c.Valeurs != null && c.Valeurs.TryGetValue(v, out var l1)) return l1;
+        return Valeurs.TryGetValue(v, out var l2) ? l2 : v;
+    }
+
+    public List<DefinitionKv> Defs(FichierReglages f) =>
+        f.Definitions != null && Kv.TryGetValue(f.Definitions, out var d) ? d : new List<DefinitionKv>();
+}
+
+sealed class Impose { public string Variable, Valeur, Source; }
+sealed class VueReglage { public string Cle, Nom, Desc, Valeur; public List<OptionValeur> Options; public int? Min, Max; public bool Libre; public Impose Impose; }
+sealed class VueSection { public string Id, Nom; public List<VueReglage> Reglages = new(); }
+sealed class VueFichier { public string Id, Nom, Format, Chemin, Erreur; public bool Existe; public List<VueSection> Sections = new(); }
+sealed class VueReglages { public string Runner; public bool Verrou; public List<VueFichier> Fichiers = new(); public List<Groupe> Essentiels; }
+sealed class Changement { public string Fichier, Cle, Valeur; }
+sealed class LigneHisto { public string Fichier, Cle, Nom, Avant, Apres, AvantL, ApresL; }
+sealed class EntreeHisto { public string Id, Date, Source; public List<LigneHisto> Changements; }
+
+static class Reglages
+{
+    public static VueReglages Vue(Manifeste m, Fiche fi, List<Manifeste> tous)
+    {
+        var vue = new VueReglages { Runner = m.Id, Verrou = Garde.JeuEnCours(tous), Essentiels = fi.Essentiels };
+        Dictionary<string, (string valeur, string source)> env;
+        try { env = m.VariablesEffectives(); } catch { env = new(StringComparer.OrdinalIgnoreCase); }
+
+        foreach (var f in m.Fichiers ?? new())
+        {
+            var chemin = m.X(f.Chemin);
+            var vf = new VueFichier { Id = f.Id, Nom = f.Nom, Format = f.Format, Chemin = chemin, Existe = File.Exists(chemin) };
+            vue.Fichiers.Add(vf);
+            try
+            {
+                if (f.Format == "larp-ini")
+                {
+                    if (!vf.Existe) { vf.Erreur = "Ce fichier n'existe pas encore : lance le jeu une fois pour qu'il soit créé."; continue; }
+                    foreach (var r in LarpIni.Lire(chemin))
+                    {
+                        var sec = vf.Sections.LastOrDefault();
+                        if (sec == null || sec.Id != r.Section)
+                        {
+                            sec = new VueSection { Id = r.Section, Nom = fi.Sections.TryGetValue(r.Section, out var n) ? n : r.Section };
+                            vf.Sections.Add(sec);
+                        }
+                        fi.Cles.TryGetValue(r.Cle, out var fc);
+                        var vr = new VueReglage
+                        {
+                            Cle = r.Cle, Nom = fc?.Nom ?? r.Nom, Desc = fc?.Desc ?? r.Desc, Valeur = r.Valeur,
+                            Min = r.Min, Max = r.Max, Libre = r.Libre,
+                            Options = r.Options?.Select(o => new OptionValeur
+                            {
+                                V = o.V,
+                                L = fi.Etiquette(r.Cle, o.V) + (o.Note != null ? " (" + fi.Etiquette(r.Cle, o.Note).ToLowerInvariant() + ")" : ""),
+                            }).ToList(),
+                        };
+                        if (r.Variable != null && env.TryGetValue(r.Variable, out var e))
+                            vr.Impose = new Impose { Variable = r.Variable, Valeur = e.valeur, Source = e.source };
+                        sec.Reglages.Add(vr);
+                    }
+                }
+                else
+                {
+                    var vals = KvIni.Lire(chemin);
+                    var sec = new VueSection { Id = f.Id, Nom = f.Nom };
+                    foreach (var def in fi.Defs(f))
+                    {
+                        vals.TryGetValue(def.Cle, out var v);
+                        v ??= "";
+                        // Clé absente = « default » quand le runner n'a pas d'option vide (ex. stream_budget).
+                        if (v.Length == 0 && def.Options != null && !def.Options.Any(o => o.V == "") && def.Options.Any(o => o.V == "default")) v = "default";
+                        var opt = def.Options?.FirstOrDefault(o => string.Equals(o.V, v, StringComparison.OrdinalIgnoreCase));
+                        if (opt != null) v = opt.V;
+                        sec.Reglages.Add(new VueReglage { Cle = def.Cle, Nom = def.Nom, Desc = def.Desc, Valeur = v, Libre = def.Libre, Options = def.Options });
+                    }
+                    vf.Sections.Add(sec);
+                }
+            }
+            catch (Exception ex) { vf.Erreur = "Lecture impossible : " + ex.Message; }
+        }
+        return vue;
+    }
+
+    public static Dictionary<string, string> Valeurs(FichierReglages f, string chemin)
+    {
+        if (f.Format == "larp-ini")
+            return File.Exists(chemin)
+                ? LarpIni.Lire(chemin).GroupBy(r => r.Cle).ToDictionary(g => g.Key, g => g.First().Valeur)
+                : new Dictionary<string, string>();
+        return KvIni.Lire(chemin);
+    }
+
+    public static string NomReglage(Fiche fi, Dictionary<string, ReglageIni> regs, List<DefinitionKv> defs, string cle)
+    {
+        if (fi.Cles.TryGetValue(cle, out var c) && c.Nom != null) return c.Nom;
+        if (regs != null && regs.TryGetValue(cle, out var r)) return r.Nom;
+        return defs?.FirstOrDefault(d => string.Equals(d.Cle, cle, StringComparison.OrdinalIgnoreCase))?.Nom ?? cle;
+    }
+
+    public static string Etiq(Fiche fi, List<DefinitionKv> defs, string cle, string v)
+    {
+        var d = defs?.FirstOrDefault(x => string.Equals(x.Cle, cle, StringComparison.OrdinalIgnoreCase));
+        if (d != null) return d.Options?.FirstOrDefault(o => string.Equals(o.V, v, StringComparison.OrdinalIgnoreCase))?.L ?? (v.Length == 0 ? "Par défaut" : v);
+        return fi.Etiquette(cle, v);
+    }
+
+    static void Verifier(bool larp, Dictionary<string, ReglageIni> regs, List<DefinitionKv> defs, string cle, string val)
+    {
+        if (larp)
+        {
+            if (!regs.TryGetValue(cle, out var r)) throw new InvalidDataException($"Réglage inconnu : {cle}");
+            if (r.Options != null && r.Options.Any(o => o.V == val)) return;
+            if (r.Min != null && int.TryParse(val, out var n) && n >= r.Min && n <= r.Max) return;
+            if (r.Libre && val.Length > 0 && val.IndexOfAny(new[] { ';', '#' }) < 0) return;
+            throw new InvalidDataException($"Valeur refusée pour {cle} : {val}");
+        }
+        var d = defs.FirstOrDefault(x => string.Equals(x.Cle, cle, StringComparison.OrdinalIgnoreCase))
+            ?? throw new InvalidDataException($"Réglage inconnu : {cle}");
+        if (d.Libre || d.Options == null || d.Options.Any(o => o.V == val)) return;
+        throw new InvalidDataException($"Valeur refusée pour {cle} : {val}");
+    }
+
+    // Écrit des changements : jeu fermé, copie des fichiers avant, entrée datée dans l'historique.
+    public static int Appliquer(Manifeste m, Fiche fi, List<Changement> changements, string source, List<Manifeste> tous, bool valider = true)
+    {
+        Garde.VerifierJeuFerme(tous);
+        var lignes = new List<LigneHisto>();
+        var aEcrire = new List<(FichierReglages f, string chemin, List<KeyValuePair<string, string>> kv)>();
+
+        foreach (var g in (changements ?? new()).Where(c => c?.Fichier != null && c.Cle != null).GroupBy(c => c.Fichier))
+        {
+            var f = m.Fichier(g.Key) ?? throw new InvalidOperationException("Fichier de réglages inconnu : " + g.Key);
+            var chemin = m.X(f.Chemin);
+            bool larp = f.Format == "larp-ini";
+            if (larp && !File.Exists(chemin)) throw new FileNotFoundException("Réglages introuvables : " + chemin);
+            var regs = larp ? LarpIni.Lire(chemin).GroupBy(r => r.Cle).ToDictionary(x => x.Key, x => x.First()) : null;
+            var defs = larp ? null : fi.Defs(f);
+            var actuel = Valeurs(f, chemin);
+            var kvs = new List<KeyValuePair<string, string>>();
+            foreach (var c in g)
+            {
+                var val = (c.Valeur ?? "").Trim();
+                if (val.Contains('\n') || val.Contains('\r')) throw new InvalidDataException("Valeur invalide pour " + c.Cle);
+                if (valider) Verifier(larp, regs, defs, c.Cle, val);
+                else if (larp && !regs.ContainsKey(c.Cle)) continue;
+                actuel.TryGetValue(c.Cle, out var avant);
+                avant ??= "";
+                if (string.Equals(avant, val, StringComparison.Ordinal) || kvs.Any(k => k.Key == c.Cle)) continue;
+                kvs.Add(new(c.Cle, val));
+                lignes.Add(new LigneHisto
+                {
+                    Fichier = f.Id, Cle = c.Cle, Nom = NomReglage(fi, regs, defs, c.Cle),
+                    Avant = avant, Apres = val, AvantL = Etiq(fi, defs, c.Cle, avant), ApresL = Etiq(fi, defs, c.Cle, val),
+                });
+            }
+            if (kvs.Count > 0) aEcrire.Add((f, chemin, kvs));
+        }
+        if (lignes.Count == 0) return 0;
+
+        var id = DateTime.Now.ToString("yyyyMMdd-HHmmss-fff");
+        var dossier = Path.Combine(Dossiers.Historique(m.Id), id);
+        Directory.CreateDirectory(dossier);
+        foreach (var (f, chemin, _) in aEcrire)
+        {
+            if (File.Exists(chemin)) File.Copy(chemin, Path.Combine(dossier, f.Id + ".ini"));
+            else File.WriteAllText(Path.Combine(dossier, f.Id + ".absent"), "");
+        }
+        Json.Ecrire(Path.Combine(dossier, "entree.json"), new EntreeHisto { Id = id, Date = DateTime.Now.ToString("o"), Source = source, Changements = lignes });
+        foreach (var (f, chemin, kvs) in aEcrire)
+        {
+            if (f.Format == "larp-ini") LarpIni.Ecrire(chemin, kvs);
+            else KvIni.Ecrire(chemin, kvs);
+        }
+        return lignes.Count;
+    }
+
+    public static List<EntreeHisto> Historique(Manifeste m)
+    {
+        var l = new List<EntreeHisto>();
+        foreach (var d in Directory.GetDirectories(Dossiers.Historique(m.Id)).OrderByDescending(x => x, StringComparer.Ordinal).Take(200))
+        {
+            var e = Json.Lire<EntreeHisto>(Path.Combine(d, "entree.json"));
+            if (e != null) l.Add(e);
+        }
+        return l;
+    }
+
+    // Revient à l'état d'avant une entrée de l'historique (et note ce retour dans l'historique).
+    public static int Restaurer(Manifeste m, Fiche fi, string id, List<Manifeste> tous)
+    {
+        var dossier = Path.Combine(Dossiers.Historique(m.Id), Dossiers.Nom(id));
+        var entree = Json.Lire<EntreeHisto>(Path.Combine(dossier, "entree.json"))
+            ?? throw new DirectoryNotFoundException("Entrée d'historique introuvable.");
+        var ch = new List<Changement>();
+        foreach (var f in m.Fichiers ?? new())
+        {
+            var sauve = Path.Combine(dossier, f.Id + ".ini");
+            bool absent = File.Exists(Path.Combine(dossier, f.Id + ".absent"));
+            if (!File.Exists(sauve) && !absent) continue;
+            var cible = absent ? new Dictionary<string, string>() : Valeurs(f, sauve);
+            var actuel = Valeurs(f, m.X(f.Chemin));
+            foreach (var k in actuel.Keys.Union(cible.Keys, StringComparer.OrdinalIgnoreCase))
+            {
+                cible.TryGetValue(k, out var v); v ??= "";
+                actuel.TryGetValue(k, out var a); a ??= "";
+                if (v != a) ch.Add(new Changement { Fichier = f.Id, Cle = k, Valeur = v });
+            }
+        }
+        var quand = DateTime.TryParse(entree.Date, out var dt) ? dt.ToString("dd/MM 'à' HH:mm") : entree.Date;
+        return Appliquer(m, fi, ch, $"Retour avant « {entree.Source} » ({quand})", tous, valider: false);
+    }
+}

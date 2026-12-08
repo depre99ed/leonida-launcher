@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <title>Grand Theft Auto VI</title>
+  <link rel="stylesheet" href="app.css">
+</head>
+<body data-onglet="accueil">
+  <div id="fond" aria-hidden="true"><div class="art"></div></div>
+
+  <!-- Bande invisible en haut : sert à déplacer la fenêtre sans bordure. -->
+  <div class="poignee">
+    <div class="fenetre">
+      <button class="verre" data-a="reduire" aria-label="Réduire" title="Réduire" tabindex="-1"></button>
+      <button class="verre fermer" data-a="fermer" aria-label="Fermer" title="Fermer" tabindex="-1"></button>
+    </div>
+  </div>
+
+  <main id="vue"></main>
+
+  <nav class="dock verre" role="tablist" aria-label="Sections">
+    <span class="curseur-onglet" aria-hidden="true"></span>
+    <button class="onglet" role="tab" data-a="onglet" data-o="accueil" data-k="t-accueil" data-ico="home">Accueil</button>
+    <button class="onglet" role="tab" data-a="onglet" data-o="reglages" data-k="t-reglages" data-ico="tune">Réglages</button>
+    <button class="onglet" role="tab" data-a="onglet" data-o="presets" data-k="t-presets" data-ico="layers">Presets</button>
+    <button class="onglet" role="tab" data-a="onglet" data-o="tests" data-k="t-tests" data-ico="speed">Tests</button>
+    <button class="onglet" role="tab" data-a="onglet" data-o="runners" data-k="t-runners" data-ico="memory">Runners</button>
+  </nav>
+
+  <div id="couche"></div>
+  <div id="toasts" aria-live="polite"></div>
+
+  <script src="verre.js"></script>
+  <script src="en.js"></script>
+  <script src="langue.js"></script>
+  <script src="app.js"></script>
+  <script src="tests.js"></script>
+  <script src="installation.js"></script>
+</body>
+</html>

@@ -1,0 +1,65 @@
+﻿# Fabrique la version publique du launcher (rien n'est mis en ligne) :
+#   dist\<Nom>-<version>-portable.zip  et  dist\<Nom>-<version>-setup.exe
+# Le nom, l'icône et les dépôts GitHub sont ceux de la version publique (pas ceux de la copie
+# personnelle). Le .NET est inclus : rien d'autre à installer chez le joueur.
+# Usage : powershell -ExecutionPolicy Bypass -File outils-dev\publier.ps1 [-Depot proprio/launcher] [-RunnerNom "LARP optimisée" -RunnerDepot proprio/larp]
+param(
+    [string]$Nom = 'Leonida Launcher',
+    [string]$Icone = (Join-Path (Split-Path $PSScriptRoot -Parent) 'marque\leonida.ico'),
+    [string]$Depot = '',
+    [string]$RunnerNom = 'LARP optimisée',
+    [string]$RunnerDepot = '',
+    [string]$Editeur = ''
+)
+$ErrorActionPreference = 'Stop'
+$source = Split-Path $PSScriptRoot -Parent
+$dist = Join-Path $source 'dist'
+$app = Join-Path $dist 'app'
+$icone = (Resolve-Path $Icone).Path
+[xml]$proj = Get-Content (Join-Path $source 'LauncherGTA6.csproj') -Raw
+$version = $proj.Project.PropertyGroup.Version | Select-Object -First 1
+$id = ($Nom -replace '[^A-Za-z0-9]', '')
+$fichier = ($Nom -replace '[^A-Za-z0-9-]+', '-').Trim('-')
+
+if (Test-Path $dist) { Remove-Item $dist -Recurse -Force }
+New-Item -ItemType Directory -Force $app | Out-Null
+
+Write-Host "1/4 Compilation (.NET inclus, priorité basse)…"
+$p = Start-Process -FilePath 'dotnet' -ArgumentList @('publish', "`"$source\LauncherGTA6.csproj`"", '-c', 'Release', '-r', 'win-x64', '--self-contained', 'true',
+    "-p:ApplicationIcon=`"$icone`"", "-p:Product=`"$Nom`"", '-nologo', '-v', 'q', '-o', "`"$app`"") -NoNewWindow -PassThru
+$null = $p.Handle   # PowerShell 5.1 : sans ça, ExitCode reste vide
+try { $p.PriorityClass = 'BelowNormal' } catch { }
+$p.WaitForExit()
+if ($p.ExitCode -ne 0) { throw "La compilation a échoué ($($p.ExitCode))." }
+
+Write-Host "2/4 Marque, icône, désinstallation…"
+Copy-Item $icone (Join-Path $app 'icone.ico') -Force
+Copy-Item (Join-Path $source 'LICENSE') (Join-Path $app 'LICENSE.txt') -Force
+$marque = [ordered]@{ nom = $Nom; id = $id; icone = 'icone.ico'; depot = $Depot }
+if ($RunnerDepot) { $marque.runnerDefaut = [ordered]@{ nom = $RunnerNom; depot = $RunnerDepot } }
+[IO.File]::WriteAllText((Join-Path $app 'marque.json'), ($marque | ConvertTo-Json -Depth 4), (New-Object Text.UTF8Encoding($false)))
+# PowerShell 5.1 ne lit l'UTF-8 accentué qu'avec un BOM.
+$ps1 = [IO.File]::ReadAllText((Join-Path $source 'installateur\desinstaller.ps1'), [Text.Encoding]::UTF8)
+[IO.File]::WriteAllText((Join-Path $app 'desinstaller.ps1'), $ps1, (New-Object Text.UTF8Encoding($true)))
+# Rien de personnel : pas de données, de runners ni d'icône tirée du jeu.
+foreach ($x in 'donnees', 'runners', 'installations', 'icone-vi.ico', 'source') { Remove-Item (Join-Path $app $x) -Recurse -Force -ErrorAction SilentlyContinue }
+Get-ChildItem $app -Filter '*.pdb' | Remove-Item -Force
+
+Write-Host "3/4 Archive portable…"
+$zip = Join-Path $dist "$fichier-$version-portable.zip"
+Compress-Archive -Path (Join-Path $app '*') -DestinationPath $zip -CompressionLevel Optimal
+
+Write-Host "4/4 Installateur…"
+$csc = Join-Path $env:WINDIR 'Microsoft.NET\Framework64\v4.0.30319\csc.exe'
+$txt = Join-Path $dist 'marque.txt'
+[IO.File]::WriteAllText($txt, "nom=$Nom`nversion=$version`nediteur=$Editeur`nexe=LauncherGTA6.exe`nid=$id`n", (New-Object Text.UTF8Encoding($false)))
+$setup = Join-Path $dist "$fichier-$version-setup.exe"
+& $csc /nologo /target:winexe /optimize+ "/out:$setup" "/win32icon:$icone" "/resource:$zip,app.zip" "/resource:$txt,marque.txt" `
+    /r:System.IO.Compression.dll /r:System.IO.Compression.FileSystem.dll /r:System.Windows.Forms.dll /r:System.Drawing.dll `
+    (Join-Path $source 'installateur\Setup.cs')
+if ($LASTEXITCODE -ne 0) { throw "L'installateur n'a pas pu être compilé." }
+Remove-Item $txt
+
+Get-ChildItem $dist -File | ForEach-Object {
+    '{0,-48} {1,8:N1} Mo  SHA-256 {2}' -f $_.Name, ($_.Length / 1MB), (Get-FileHash $_.FullName -Algorithm SHA256).Hash
+}

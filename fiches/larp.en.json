@@ -1,0 +1,499 @@
+{
+  "valeurs": {
+    "default": "Default",
+    "low": "Low",
+    "medium": "Medium",
+    "high": "High",
+    "ultra": "Ultra",
+    "off": "Off",
+    "on": "On",
+    "boost": "Boost",
+    "native": "Native",
+    "ultra quality": "Ultra quality",
+    "quality": "Quality",
+    "balanced": "Balanced",
+    "performance": "Performance",
+    "ultra performance": "Ultra perf.",
+    "full": "Full",
+    "1 level down": "−1 level",
+    "2 levels down": "−2 levels",
+    "centered": "Centered",
+    "screen edges": "Screen edges",
+    "dlss": "DLSS",
+    "fsr": "FSR",
+    "dittosr": "DittoSR",
+    "ditto": "DittoSR",
+    "mvfg": "MVFG",
+    "en": "English",
+    "de": "German",
+    "fr": "French",
+    "pl": "Polish",
+    "tr": "Turkish",
+    "zh-CN": "Chinese (Simplified)",
+    "zh-TW": "Chinese (Traditional)",
+    "es": "Spanish",
+    "pt-BR": "Portuguese (Brazil)",
+    "ru": "Russian"
+  },
+  "sections": {
+    "picture": "Picture and display",
+    "untested": "Graphics quality",
+    "layer": "LARP layer (at startup)"
+  },
+  "essentiels": [
+    "Image",
+    "Quality",
+    "Display"
+  ],
+  "kv": {
+    "lancement-larp": [
+      {
+        "cle": "LARP_DLSS_PRESET",
+        "nom": "DLSS model",
+        "desc": "Letter of the DLSS model used to upscale the image. Default: M.",
+        "options": [
+          {
+            "v": "",
+            "l": "Default (M)"
+          },
+          {
+            "v": "J",
+            "l": "J"
+          },
+          {
+            "v": "K",
+            "l": "K"
+          },
+          {
+            "v": "L",
+            "l": "L"
+          },
+          {
+            "v": "M",
+            "l": "M"
+          }
+        ]
+      },
+      {
+        "cle": "LARP_RESOLUTION",
+        "nom": "Resolution",
+        "desc": "Size of the game image. Overrides the resolution set in the F10 menu.",
+        "options": [
+          {
+            "v": "",
+            "l": "Default"
+          },
+          {
+            "v": "1280x720",
+            "l": "1280 × 720"
+          },
+          {
+            "v": "1920x1080",
+            "l": "1920 × 1080"
+          },
+          {
+            "v": "2560x1440",
+            "l": "2560 × 1440"
+          },
+          {
+            "v": "3840x2160",
+            "l": "3840 × 2160"
+          }
+        ]
+      },
+      {
+        "cle": "LARP_DISPLAY_MODE",
+        "nom": "Display mode",
+        "desc": "Borderless fullscreen or windowed. Alt+Enter also switches in game.",
+        "options": [
+          {
+            "v": "",
+            "l": "Default"
+          },
+          {
+            "v": "borderless",
+            "l": "Borderless"
+          },
+          {
+            "v": "windowed",
+            "l": "Windowed"
+          }
+        ]
+      },
+      {
+        "cle": "LARP_PROMPTS",
+        "nom": "Button icons",
+        "desc": "Icons shown in game. Auto follows the last controller or keyboard you used.",
+        "options": [
+          {
+            "v": "",
+            "l": "Auto"
+          },
+          {
+            "v": "xbox",
+            "l": "Xbox"
+          },
+          {
+            "v": "playstation",
+            "l": "PlayStation"
+          },
+          {
+            "v": "keys",
+            "l": "Keyboard"
+          }
+        ]
+      },
+      {
+        "cle": "compile_threads",
+        "nom": "Compile threads",
+        "desc": "Threads that prepare the shaders. Each one uses about 0.5 GB of RAM.",
+        "options": [
+          {
+            "v": "auto",
+            "l": "Auto"
+          },
+          {
+            "v": "4",
+            "l": "4"
+          },
+          {
+            "v": "6",
+            "l": "6"
+          },
+          {
+            "v": "8",
+            "l": "8"
+          },
+          {
+            "v": "12",
+            "l": "12"
+          },
+          {
+            "v": "16",
+            "l": "16"
+          }
+        ]
+      }
+    ],
+    "options-larp": [
+      {
+        "cle": "frame_rate",
+        "nom": "Frame limit",
+        "desc": "Frame rate forced on the game at every launch. 50 with 2x generation gives 100 frames, matching a 100 Hz screen. LARP doesn't go above 60.",
+        "options": [
+          {
+            "v": "",
+            "l": "Default (60)"
+          },
+          {
+            "v": "30",
+            "l": "30"
+          },
+          {
+            "v": "40",
+            "l": "40"
+          },
+          {
+            "v": "50",
+            "l": "50"
+          },
+          {
+            "v": "60",
+            "l": "60"
+          }
+        ]
+      },
+      {
+        "cle": "stream_budget",
+        "nom": "Streaming budget",
+        "desc": "Memory set aside for loading world data.",
+        "options": [
+          {
+            "v": "default",
+            "l": "Default"
+          },
+          {
+            "v": "2000",
+            "l": "2000 MB"
+          },
+          {
+            "v": "3000",
+            "l": "3000 MB"
+          },
+          {
+            "v": "4000",
+            "l": "4000 MB"
+          },
+          {
+            "v": "5000",
+            "l": "5000 MB"
+          },
+          {
+            "v": "6000",
+            "l": "6000 MB"
+          }
+        ]
+      }
+    ],
+    "lancement-causeway": [
+      {
+        "cle": "LARP_UPSCALER",
+        "nom": "Upscaler",
+        "desc": "Forced on the game by Causeway: overrides the F10 menu setting.",
+        "options": [
+          {
+            "v": "",
+            "l": "Game's own"
+          },
+          {
+            "v": "dlss",
+            "l": "DLSS"
+          },
+          {
+            "v": "fsr",
+            "l": "FSR"
+          }
+        ]
+      },
+      {
+        "cle": "LARP_UPSCALER_SCALE",
+        "nom": "Render scale",
+        "desc": "Share of the output rendered before upscaling. 1 = native (DLAA), heavier.",
+        "options": [
+          {
+            "v": "",
+            "l": "Default"
+          },
+          {
+            "v": "1",
+            "l": "Native (1)"
+          },
+          {
+            "v": "0.667",
+            "l": "Quality (0.667)"
+          },
+          {
+            "v": "0.58",
+            "l": "Balanced (0.58)"
+          },
+          {
+            "v": "0.5",
+            "l": "Performance (0.5)"
+          },
+          {
+            "v": "0.33",
+            "l": "Ultra perf. (0.33)"
+          }
+        ]
+      },
+      {
+        "cle": "LARP_FRAME_GENERATION",
+        "nom": "Frame generation",
+        "desc": "Forced on the game by Causeway: overrides the F10 menu setting.",
+        "options": [
+          {
+            "v": "",
+            "l": "Default"
+          },
+          {
+            "v": "off",
+            "l": "Off"
+          },
+          {
+            "v": "2x",
+            "l": "2x"
+          },
+          {
+            "v": "3x",
+            "l": "3x"
+          },
+          {
+            "v": "4x",
+            "l": "4x"
+          }
+        ]
+      },
+      {
+        "cle": "LARP_REFLEX",
+        "nom": "NVIDIA Reflex",
+        "desc": "Cuts the delay between the controller and the screen.",
+        "options": [
+          {
+            "v": "",
+            "l": "Default"
+          },
+          {
+            "v": "off",
+            "l": "Off"
+          },
+          {
+            "v": "on",
+            "l": "On"
+          },
+          {
+            "v": "boost",
+            "l": "Boost"
+          }
+        ]
+      },
+      {
+        "cle": "LARP_RAY_TRACING",
+        "nom": "Ray tracing",
+        "desc": "Reduced = no ray-traced shadows.",
+        "options": [
+          {
+            "v": "",
+            "l": "Default"
+          },
+          {
+            "v": "full",
+            "l": "Full"
+          },
+          {
+            "v": "reduced",
+            "l": "Reduced"
+          },
+          {
+            "v": "off",
+            "l": "Off"
+          }
+        ]
+      },
+      {
+        "cle": "LARP_DLSS_PRESET",
+        "nom": "DLSS model",
+        "desc": "Letter of the DLSS model used to upscale the image. Default: M.",
+        "options": [
+          {
+            "v": "",
+            "l": "Default (M)"
+          },
+          {
+            "v": "J",
+            "l": "J"
+          },
+          {
+            "v": "K",
+            "l": "K"
+          },
+          {
+            "v": "L",
+            "l": "L"
+          },
+          {
+            "v": "M",
+            "l": "M"
+          }
+        ]
+      }
+    ],
+    "options-causeway": [
+      {
+        "cle": "frame_rate",
+        "nom": "Frame limit",
+        "desc": "Frame rate forced on the game at every launch.",
+        "options": [
+          {
+            "v": "30",
+            "l": "30"
+          },
+          {
+            "v": "40",
+            "l": "40"
+          },
+          {
+            "v": "60",
+            "l": "60"
+          }
+        ]
+      },
+      {
+        "cle": "resolution",
+        "nom": "Resolution",
+        "desc": "Auto = the size of your screen.",
+        "options": [
+          {
+            "v": "auto",
+            "l": "Auto"
+          },
+          {
+            "v": "default",
+            "l": "Game's own"
+          },
+          {
+            "v": "1920x1080",
+            "l": "1920 × 1080"
+          },
+          {
+            "v": "2560x1440",
+            "l": "2560 × 1440"
+          }
+        ]
+      },
+      {
+        "cle": "prompts",
+        "nom": "Button icons",
+        "desc": "Icons shown in game.",
+        "options": [
+          {
+            "v": "auto",
+            "l": "Auto"
+          },
+          {
+            "v": "xbox",
+            "l": "Xbox"
+          },
+          {
+            "v": "ps",
+            "l": "PlayStation"
+          },
+          {
+            "v": "keys",
+            "l": "Keyboard"
+          }
+        ]
+      },
+      {
+        "cle": "dualsense_triggers",
+        "nom": "DualSense triggers",
+        "desc": "Light resistance on the triggers of a PlayStation controller.",
+        "options": [
+          {
+            "v": "on",
+            "l": "On"
+          },
+          {
+            "v": "off",
+            "l": "Off"
+          }
+        ]
+      }
+    ]
+  },
+  "profils": {
+    "performance": {
+      "nom": "Performance",
+      "desc": "Quality left to the game (Series S), 2x frame generation. For modest graphics cards."
+    },
+    "equilibre": {
+      "nom": "Balanced",
+      "desc": "Lighting, shadows and reflections raised, 2x frame generation."
+    },
+    "qualite": {
+      "nom": "Quality",
+      "desc": "Lighting, shadows, reflections, detail, vegetation and sharpness raised, 2x frame generation."
+    }
+  },
+  "cles": {
+    "upscaler": {
+      "valeurs": {
+        "off": "The game's own"
+      }
+    },
+    "frame_generator": {
+      "valeurs": {
+        "ditto": "DittoSR"
+      }
+    }
+  }
+}

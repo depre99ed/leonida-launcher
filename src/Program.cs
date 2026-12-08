@@ -1,0 +1,92 @@
+namespace LauncherGTA6;
+
+static class Program
+{
+    [STAThread]
+    static void Main(string[] args)
+    {
+        int i = Array.IndexOf(args, "--exporter");
+        if (i >= 0 && i + 1 < args.Length)
+        {
+            new Hote().Exporter(args[i + 1]);
+            return;
+        }
+
+        // --verifier <commande> <paramètre JSON> <fichier de sortie> : exécute une commande du launcher
+        // sans fenêtre et écrit sa réponse (vérification : runners.resoudre, jeu.chercher…).
+        int v = Array.IndexOf(args, "--verifier");
+        if (v >= 0 && v + 3 < args.Length)
+        {
+            object r;
+            try { r = new Hote().ExecuterAsync(args[v + 1], System.Text.Json.Nodes.JsonNode.Parse(args[v + 2])).GetAwaiter().GetResult(); }
+            catch (Exception ex) { r = new { erreur = ex.Message }; }
+            File.WriteAllText(args[v + 3], System.Text.Json.JsonSerializer.Serialize(r, Json.Options), Json.Utf8);
+            return;
+        }
+
+        // --rejuger <id> : recalcule le verdict et l'image récap d'un test fini (mesures inchangées).
+        int rj = Array.IndexOf(args, "--rejuger");
+        if (rj >= 0 && rj + 1 < args.Length)
+        {
+            try { new Hote().Banc.Rejuger(args[rj + 1]); }
+            catch (Exception ex) { Journal.Ecrire(ex, "rejuger"); }
+            return;
+        }
+
+        // --test <plan.json> : lance un test automatique sans fenêtre et attend sa fin (vérification).
+        int t = Array.IndexOf(args, "--test");
+        if (t >= 0 && t + 1 < args.Length)
+        {
+            TestSansFenetre(args[t + 1]);
+            return;
+        }
+
+        int c = Array.IndexOf(args, "--capture");
+        string capture = c >= 0 && c + 1 < args.Length ? args[c + 1] : null;
+
+        using var instance = new Mutex(true, capture == null ? "LauncherGTA6-instance" : "LauncherGTA6-capture", out bool premier);
+        if (!premier)
+        {
+            var h = Natif.FindWindow(null, MainForm.Titre);
+            if (h != IntPtr.Zero)
+            {
+                if (Natif.IsIconic(h)) Natif.ShowWindow(h, 9);
+                Natif.SetForegroundWindow(h);
+            }
+            return;
+        }
+
+        // Même bouton de barre des tâches que le jeu (voir BarreDesTaches) : avant toute fenêtre.
+        BarreDesTaches.DefinirProcessus();
+        if (capture == null) Task.Run(BarreDesTaches.ReparerRaccourcis);
+        Application.ThreadException += (_, e) => Journal.Ecrire(e.Exception, "interface");
+        AppDomain.CurrentDomain.UnhandledException += (_, e) => Journal.Ecrire(e.ExceptionObject as Exception, "fatal");
+        ApplicationConfiguration.Initialize();
+        Application.Run(new MainForm(args.Contains("--debug"), capture));
+    }
+
+    static void TestSansFenetre(string cheminPlan)
+    {
+        var suivi = Path.Combine(Path.GetDirectoryName(Path.GetFullPath(cheminPlan)), "test-suivi.log");
+        void Ecrire(string s) { try { File.AppendAllText(suivi, $"[{DateTime.Now:HH:mm:ss}] {s}{Environment.NewLine}", Json.Utf8); } catch { } }
+        try
+        {
+            var h = new Hote();
+            string derniere = null;
+            h.Emettre = (ev, d) =>
+            {
+                if (ev != "banc") return;
+                var texte = System.Text.Json.JsonSerializer.Serialize(d, Json.Compact);
+                var cle = System.Text.RegularExpressions.Regex.Replace(texte, @"\(\d+ s\)|""plus"":\{.*\}", "");
+                if (cle != derniere) { derniere = cle; Ecrire(texte); }
+            };
+            var plan = Json.Lire<PlanTest>(cheminPlan) ?? throw new InvalidDataException("Plan illisible.");
+            if (plan.Type == "auto") plan = h.PlanAuto(plan.Sauvegarde);
+            h.Banc.Lancer(plan);
+            Ecrire("test " + h.Banc.Courant.Id + " lancé");
+            h.Banc.Tache.GetAwaiter().GetResult();
+            Ecrire("fin : " + h.Banc.Courant?.Etat + " · " + h.Banc.Courant?.Verdict?.Texte);
+        }
+        catch (Exception ex) { Ecrire("ERREUR " + ex); }
+    }
+}

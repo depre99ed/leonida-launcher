@@ -1,0 +1,267 @@
+using System.Diagnostics;
+using System.IO.Compression;
+using System.Net.Http;
+using System.Net.Http.Headers;
+using System.Text.Json;
+using System.Text.Json.Nodes;
+using System.Text.RegularExpressions;
+
+namespace LauncherGTA6;
+
+// D'où vient un runner installé par le launcher (sert aux mises à jour).
+sealed class Origine { public string Type, Lien, Depot, Version, Fichier; }
+
+// Un fichier téléchargeable proposé à partir d'un lien.
+sealed class Telechargeable
+{
+    public string Nom, Url, Version, Depot, Type;
+    public long? Taille;
+    public Dictionary<string, string> Entetes = new();
+}
+
+// Installe un runner depuis un lien (GitHub, GoFile, lien direct) ou un fichier du PC :
+// téléchargement, décompression (.zip, .7z, .rar), détection, fiche du runner, sauvegardes copiées.
+static class Installation
+{
+    static readonly HttpClient http = Creer();
+
+    static HttpClient Creer()
+    {
+        var h = new HttpClientHandler { AllowAutoRedirect = true, UseCookies = false };
+        var c = new HttpClient(h) { Timeout = Timeout.InfiniteTimeSpan };
+        c.DefaultRequestHeaders.UserAgent.ParseAdd($"{Regex.Replace(Marque.Nom, @"[^A-Za-z0-9]", "")}/{Hote.Version}");
+        return c;
+    }
+
+    public static string Dossier => Directory.CreateDirectory(Path.Combine(Dossiers.App, "installations")).FullName;
+
+    // ---------------------------------------------------------------- lecture du lien
+    public static async Task<List<Telechargeable>> Resoudre(string lien, CancellationToken ct)
+    {
+        lien = (lien ?? "").Trim();
+        if (lien.Length == 0) throw new InvalidDataException("Colle un lien.");
+        if (!lien.StartsWith("http", StringComparison.OrdinalIgnoreCase)) lien = "https://" + lien;
+        if (!Uri.TryCreate(lien, UriKind.Absolute, out var u) || (u.Scheme != "https" && u.Scheme != "http"))
+            throw new InvalidDataException("Ce lien n'est pas valide.");
+
+        var hote = u.Host.ToLowerInvariant();
+        var morceaux = u.AbsolutePath.Trim('/').Split('/', StringSplitOptions.RemoveEmptyEntries);
+        if (hote is "github.com" or "www.github.com" && morceaux.Length >= 2)
+        {
+            var depot = $"{morceaux[0]}/{morceaux[1].Replace(".git", "")}";
+            // Lien direct vers un fichier d'une release.
+            if (morceaux.Length >= 6 && morceaux[2] == "releases" && morceaux[3] == "download")
+                return new() { new Telechargeable { Nom = Uri.UnescapeDataString(morceaux[^1]), Url = lien, Version = morceaux[4], Depot = depot, Type = "github" } };
+            string tag = morceaux.Length >= 5 && morceaux[2] == "releases" && morceaux[3] == "tag" ? Uri.UnescapeDataString(morceaux[4]) : null;
+            return await Github(depot, tag, ct);
+        }
+        if (hote.EndsWith("gofile.io") && morceaux.Length >= 2 && morceaux[0] == "d")
+            return await GoFile(morceaux[1], ct);
+        return new() { await Direct(lien, ct) };
+    }
+
+    static async Task<JsonNode> LireJson(HttpRequestMessage req, CancellationToken ct)
+    {
+        using var r = await http.SendAsync(req, ct);
+        var texte = await r.Content.ReadAsStringAsync(ct);
+        if (!r.IsSuccessStatusCode)
+            throw new InvalidOperationException(r.StatusCode == System.Net.HttpStatusCode.NotFound ? "Introuvable (lien mort ou dépôt privé)." : $"Le site a répondu {(int)r.StatusCode}.");
+        return JsonNode.Parse(texte);
+    }
+
+    public static async Task<List<Telechargeable>> Github(string depot, string tag, CancellationToken ct)
+    {
+        var url = tag == null ? $"https://api.github.com/repos/{depot}/releases/latest" : $"https://api.github.com/repos/{depot}/releases/tags/{Uri.EscapeDataString(tag)}";
+        var req = new HttpRequestMessage(HttpMethod.Get, url);
+        req.Headers.Accept.ParseAdd("application/vnd.github+json");
+        JsonNode j;
+        try { j = await LireJson(req, ct); }
+        catch (InvalidOperationException) when (tag == null)
+        {
+            // Pas de release « latest » (seulement des pré-versions) : la plus récente de la liste.
+            var r2 = new HttpRequestMessage(HttpMethod.Get, $"https://api.github.com/repos/{depot}/releases?per_page=5");
+            r2.Headers.Accept.ParseAdd("application/vnd.github+json");
+            j = (await LireJson(r2, ct)).AsArray().FirstOrDefault() ?? throw new InvalidOperationException("Ce dépôt n'a publié aucune version.");
+        }
+        var version = Json.S(j, "tag_name");
+        var l = new List<Telechargeable>();
+        foreach (var a in j["assets"]?.AsArray() ?? new JsonArray())
+        {
+            var nom = Json.S(a, "name") ?? "";
+            if (!Regex.IsMatch(nom, @"\.(zip|7z|rar|exe)$", RegexOptions.IgnoreCase)) continue;
+            l.Add(new Telechargeable { Nom = nom, Url = Json.S(a, "browser_download_url"), Taille = a?["size"]?.GetValue<long>(), Version = version, Depot = depot, Type = "github" });
+        }
+        if (l.Count == 0) throw new InvalidOperationException($"La version {version} de {depot} ne contient aucun fichier .zip, .7z ou .exe.");
+        return Trier(l);
+    }
+
+    // Le fichier qui correspond le mieux à ce PC en premier (Windows, carte NVIDIA ou AMD).
+    static List<Telechargeable> Trier(List<Telechargeable> l)
+    {
+        var carte = (Nvml.Carte().nom != null ? "nvidia" : "amd");
+        int Score(Telechargeable t)
+        {
+            var n = t.Nom.ToLowerInvariant();
+            int s = 0;
+            if (Regex.IsMatch(n, @"win|windows|x64|x86_64")) s += 2;
+            if (Regex.IsMatch(n, @"linux|mac|darwin|arm64|source|src|symbols|pdb|debug")) s -= 5;
+            if (n.Contains(carte)) s += 4;
+            else if (n.Contains(carte == "nvidia" ? "amd" : "nvidia")) s -= 4;
+            if (n.EndsWith(".zip") || n.EndsWith(".7z")) s += 1;
+            // LARP publie une archive complète (FULL) et une mise à jour partielle (UPDATE) : la complète d'abord.
+            if (Regex.IsMatch(n, @"full|complet")) s += 3;
+            if (Regex.IsMatch(n, @"update|patch|delta")) s -= 3;
+            return s;
+        }
+        return l.OrderByDescending(Score).ToList();
+    }
+
+    // GoFile : compte invité, puis liste des fichiers du partage.
+    static async Task<List<Telechargeable>> GoFile(string code, CancellationToken ct)
+    {
+        var compte = await LireJson(new HttpRequestMessage(HttpMethod.Post, "https://api.gofile.io/accounts"), ct);
+        var jeton = Json.S(compte?["data"], "token") ?? throw new InvalidOperationException("GoFile n'a pas répondu.");
+        string wt = "4fd6sg89d7s6";
+        try
+        {
+            var js = await http.GetStringAsync("https://gofile.io/dist/js/global.js", ct);
+            var m = Regex.Match(js, @"wt\s*[:=]\s*""([^""]+)""");
+            if (m.Success) wt = m.Groups[1].Value;
+        }
+        catch { }
+        var req = new HttpRequestMessage(HttpMethod.Get, $"https://api.gofile.io/contents/{Uri.EscapeDataString(code)}?wt={wt}");
+        req.Headers.Authorization = new AuthenticationHeaderValue("Bearer", jeton);
+        var j = await LireJson(req, ct);
+        if (Json.S(j, "status") != "ok") throw new InvalidOperationException("Ce partage GoFile est introuvable ou protégé par un mot de passe.");
+        var l = new List<Telechargeable>();
+        foreach (var (_, f) in j["data"]?["children"]?.AsObject() ?? new JsonObject())
+        {
+            if (Json.S(f, "type") != "file") continue;
+            var t = new Telechargeable { Nom = Json.S(f, "name"), Url = Json.S(f, "link"), Taille = f?["size"]?.GetValue<long>(), Type = "gofile" };
+            t.Entetes["Cookie"] = "accountToken=" + jeton;
+            l.Add(t);
+        }
+        if (l.Count == 0) throw new InvalidOperationException("Ce partage GoFile ne contient aucun fichier.");
+        return Trier(l);
+    }
+
+    static async Task<Telechargeable> Direct(string lien, CancellationToken ct)
+    {
+        var t = new Telechargeable { Url = lien, Type = "lien", Nom = Path.GetFileName(Uri.UnescapeDataString(new Uri(lien).AbsolutePath)) };
+        try
+        {
+            using var r = await http.SendAsync(new HttpRequestMessage(HttpMethod.Head, lien), ct);
+            t.Taille = r.Content.Headers.ContentLength;
+            var nom = r.Content.Headers.ContentDisposition?.FileNameStar ?? r.Content.Headers.ContentDisposition?.FileName;
+            if (!string.IsNullOrWhiteSpace(nom)) t.Nom = nom.Trim('"');
+            if ((r.Content.Headers.ContentType?.MediaType ?? "").StartsWith("text/html"))
+                throw new InvalidOperationException("Ce lien mène à une page web, pas à un fichier. Colle le lien de téléchargement direct.");
+        }
+        catch (HttpRequestException) { }
+        if (string.IsNullOrWhiteSpace(t.Nom)) t.Nom = "runner.zip";
+        return t;
+    }
+
+    // ---------------------------------------------------------------- téléchargement
+    public static async Task<string> Telecharger(Telechargeable t, string dossier, Action<long, long?> progression, CancellationToken ct)
+    {
+        Directory.CreateDirectory(dossier);
+        var nom = Dossiers.Nom(t.Nom);
+        var cible = Path.Combine(dossier, nom);
+        var req = new HttpRequestMessage(HttpMethod.Get, t.Url);
+        foreach (var (k, v) in t.Entetes) req.Headers.TryAddWithoutValidation(k, v);
+        using var r = await http.SendAsync(req, HttpCompletionOption.ResponseHeadersRead, ct);
+        if (!r.IsSuccessStatusCode) throw new InvalidOperationException($"Téléchargement refusé ({(int)r.StatusCode}).");
+        if ((r.Content.Headers.ContentType?.MediaType ?? "").StartsWith("text/html"))
+            throw new InvalidOperationException("Le site a renvoyé une page web au lieu du fichier (lien expiré ou protégé).");
+        long? total = r.Content.Headers.ContentLength ?? t.Taille;
+        await using var src = await r.Content.ReadAsStreamAsync(ct);
+        await using var dst = File.Create(cible);
+        var buf = new byte[1 << 20];
+        long lu = 0;
+        var dernier = DateTime.MinValue;
+        int n;
+        while ((n = await src.ReadAsync(buf, ct)) > 0)
+        {
+            await dst.WriteAsync(buf.AsMemory(0, n), ct);
+            lu += n;
+            if ((DateTime.Now - dernier).TotalMilliseconds > 250) { dernier = DateTime.Now; progression?.Invoke(lu, total); }
+        }
+        progression?.Invoke(lu, total);
+        return cible;
+    }
+
+    // ---------------------------------------------------------------- décompression
+    public static void Decompresser(string archive, string cible)
+    {
+        Directory.CreateDirectory(cible);
+        var ext = Path.GetExtension(archive).ToLowerInvariant();
+        if (ext == ".zip")
+        {
+            ZipFile.ExtractToDirectory(archive, cible, true);
+            return;
+        }
+        if (ext is ".7z" or ".rar" or ".tar" or ".gz")
+        {
+            // tar de Windows (libarchive) lit le 7z et le rar.
+            var tar = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.System), "tar.exe");
+            var psi = new ProcessStartInfo(tar) { UseShellExecute = false, CreateNoWindow = true, RedirectStandardError = true };
+            psi.ArgumentList.Add("-xf"); psi.ArgumentList.Add(archive); psi.ArgumentList.Add("-C"); psi.ArgumentList.Add(cible);
+            using var p = Process.Start(psi);
+            var err = p.StandardError.ReadToEnd();
+            p.WaitForExit();
+            if (p.ExitCode != 0) throw new InvalidOperationException("Décompression impossible : " + err.Trim());
+            return;
+        }
+        if (ext == ".exe")
+        {
+            File.Copy(archive, Path.Combine(cible, Path.GetFileName(archive)), true);
+            return;
+        }
+        throw new InvalidDataException($"Format non pris en charge : {ext} (zip, 7z, rar ou exe).");
+    }
+
+    // ---------------------------------------------------------------- détection
+    // Trouve ce qui a été installé : une installation LARP (bin\larp.exe) ou un programme.
+    public static (Manifeste m, string texte) Reconnaitre(string dossier, string nomPropose, Origine o)
+    {
+        // Un seul dossier à la racine de l'archive : on descend dedans.
+        var racine = dossier;
+        while (Directory.GetFiles(racine).Length == 0 && Directory.GetDirectories(racine).Length == 1) racine = Directory.GetDirectories(racine)[0];
+
+        var larp = Directory.GetFiles(racine, "larp.exe", SearchOption.AllDirectories)
+            .Where(f => Path.GetFileName(Path.GetDirectoryName(f)).Equals("bin", StringComparison.OrdinalIgnoreCase))
+            .OrderBy(f => f.Length).FirstOrDefault();
+        if (larp != null)
+        {
+            var inst = Path.GetDirectoryName(Path.GetDirectoryName(larp));
+            var m = new Manifeste { Type = "larp", Nom = nomPropose, Dossier = inst, Installation = inst, Origine = o, Github = o?.Depot };
+            return (m, "Installation LARP : lancement, réglages, presets et tests reconnus.");
+        }
+        var exe = Directory.GetFiles(racine, "*.exe", SearchOption.AllDirectories)
+            .Where(f => !Regex.IsMatch(Path.GetFileName(f), @"unins|setup|vc_?redist|crash|update", RegexOptions.IgnoreCase))
+            .OrderBy(f => f.Count(c => c == '\\')).ThenByDescending(f => new FileInfo(f).Length).FirstOrDefault()
+            ?? throw new InvalidOperationException("Aucun programme trouvé dans ce fichier.");
+        var (prop, texte) = Detection.Analyser(exe);
+        prop.Nom = string.IsNullOrWhiteSpace(nomPropose) ? prop.Nom : nomPropose;
+        prop.Origine = o;
+        prop.Github ??= o?.Depot;
+        return (prop, texte);
+    }
+
+    // Copie les sauvegardes et les réglages du jeu d'un autre runner (jamais un lien : une vraie copie).
+    public static void CopierSauvegardes(Manifeste depuis, Manifeste vers)
+    {
+        var src = depuis.MoteurTest()?.donnees;
+        var dst = vers.MoteurTest()?.donnees ?? (vers.EstLarp ? Path.Combine(vers.X(vers.Installation), "data") : null);
+        if (src == null || dst == null || !Directory.Exists(src)) return;
+        if (Directory.Exists(dst) && Directory.EnumerateFileSystemEntries(dst).Any()) return;   // rien n'est écrasé
+        foreach (var d in Directory.GetDirectories(src, "*", SearchOption.AllDirectories))
+            Directory.CreateDirectory(Path.Combine(dst, Path.GetRelativePath(src, d)));
+        foreach (var f in Directory.GetFiles(src, "*", SearchOption.AllDirectories))
+        {
+            if (f.EndsWith("crashes.log", StringComparison.OrdinalIgnoreCase)) continue;
+            File.Copy(f, Path.Combine(dst, Path.GetRelativePath(src, f)), false);
+        }
+    }
+}

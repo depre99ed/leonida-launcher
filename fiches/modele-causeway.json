@@ -1,0 +1,64 @@
+{
+  "nom": "Causeway",
+  "type": "exe",
+  "arguments": "--series-s --no-gui",
+  "fiche": "larp",
+  "processus": {
+    "nom": "larp",
+    "dossier": "%LOCALAPPDATA%\\Causeway"
+  },
+  "journal": "%APPDATA%\\Causeway\\logs\\play.log",
+  "plantages": "%APPDATA%\\Causeway\\data\\7952987A\\crashes.log",
+  "dossierJeu": "%APPDATA%\\Causeway\\settings\\game-dir.txt",
+  "fichiers": [
+    {
+      "id": "jeu",
+      "nom": "Réglages du jeu",
+      "chemin": "%APPDATA%\\Causeway\\data\\7952987A\\settings.ini",
+      "format": "larp-ini"
+    },
+    {
+      "id": "lancement",
+      "nom": "Lancement",
+      "chemin": "%APPDATA%\\Causeway\\settings\\larp-settings.ini",
+      "format": "env",
+      "definitions": "lancement-causeway"
+    },
+    {
+      "id": "options",
+      "nom": "Options",
+      "chemin": "%APPDATA%\\Causeway\\settings\\options.ini",
+      "format": "kv",
+      "definitions": "options-causeway"
+    }
+  ],
+  "imposees": [
+    {
+      "variable": "LARP_RESOLUTION",
+      "fichier": "options",
+      "cle": "resolution"
+    },
+    {
+      "variable": "LARP_FRAME_RATE",
+      "fichier": "options",
+      "cle": "frame_rate"
+    },
+    {
+      "variable": "LARP_PROMPTS",
+      "fichier": "options",
+      "cle": "prompts"
+    }
+  ],
+  "outils": [
+    {
+      "nom": "Fenêtre de Causeway",
+      "chemin": "{dossier}\\Causeway-v1.3.exe"
+    }
+  ],
+  "test": {
+    "exe": "%LOCALAPPDATA%\\Causeway\\{version3}-*\\bin\\larp.exe",
+    "cache": "%APPDATA%\\Causeway\\cache",
+    "donnees": "%APPDATA%\\Causeway\\data",
+    "aide": "lance {nom} une fois avec JOUER : il installe son moteur au premier lancement"
+  }
+}

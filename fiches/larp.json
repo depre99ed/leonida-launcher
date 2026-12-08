@@ -1,0 +1,277 @@
+{
+  "sections": {
+    "picture": "Image et affichage",
+    "untested": "Qualité graphique",
+    "layer": "Couche LARP (au démarrage)"
+  },
+  "valeurs": {
+    "default": "Par défaut",
+    "low": "Bas",
+    "medium": "Moyen",
+    "high": "Élevé",
+    "ultra": "Ultra",
+    "off": "Non",
+    "on": "Oui",
+    "boost": "Boost",
+    "native": "Natif",
+    "ultra quality": "Ultra qualité",
+    "quality": "Qualité",
+    "balanced": "Équilibré",
+    "performance": "Performance",
+    "ultra performance": "Ultra perf.",
+    "full": "Complet",
+    "1 level down": "−1 niveau",
+    "2 levels down": "−2 niveaux",
+    "centered": "Centré",
+    "screen edges": "Bords de l'écran",
+    "dlss": "DLSS",
+    "fsr": "FSR",
+    "dittosr": "DittoSR",
+    "ditto": "DittoSR",
+    "mvfg": "MVFG",
+    "en": "Anglais",
+    "de": "Allemand",
+    "fr": "Français",
+    "pl": "Polonais",
+    "tr": "Turc",
+    "zh-CN": "Chinois simplifié",
+    "zh-TW": "Chinois traditionnel",
+    "es": "Espagnol",
+    "pt-BR": "Portugais (Brésil)",
+    "ru": "Russe"
+  },
+  "cles": {
+    "language": { "nom": "Langue du menu F10", "desc": "Langue du menu, du panneau de performances et du conseiller." },
+    "resolution": { "nom": "Résolution de sortie", "desc": "Taille de l'image du jeu : sa fenêtre et ses images." },
+    "frame_rate": { "nom": "Limite d'images par seconde", "desc": "Cadence visée par le jeu." },
+    "upscaler": { "nom": "Upscaler", "desc": "Ce qui agrandit l'image : DLSS (NVIDIA), FSR (AMD), DittoSR, ou celui du jeu.", "valeurs": { "off": "Celui du jeu" } },
+    "upscaler_mode": { "nom": "Qualité de l'upscaler", "desc": "Taille de rendu avant agrandissement. Qualité = 67 % de la sortie, Natif = 100 % (anticrénelage seul)." },
+    "upscaler_sharpening": { "nom": "Netteté", "desc": "Accentuation de l'image agrandie (NVIDIA Image Scaling sous DLSS)." },
+    "hud_placement": { "nom": "Position du radar", "desc": "Placement expérimental du radar sur écran ultra-large." },
+    "hud_scale": { "nom": "Taille du radar", "desc": "Taille expérimentale du radar, ancré en bas à gauche." },
+    "exposure": { "nom": "Exposition", "desc": "Décalage de luminosité de l'image finale, de −2 à +2 EV." },
+    "frame_generation": { "nom": "Génération d'images", "desc": "Images inventées entre deux vraies images : 2x en ajoute une, 3x deux. Demande un upscaler." },
+    "frame_generator": { "nom": "Générateur d'images", "desc": "Qui fabrique ces images : DLSS (NVIDIA), FSR, MVFG, celui de LARP ou DittoSR.", "valeurs": { "ditto": "DittoSR" } },
+    "reflex": { "nom": "NVIDIA Reflex", "desc": "Réduit le délai entre la manette et l'écran. Boost garde la carte à fond." },
+    "texture_detail": { "nom": "Détail des textures", "desc": "Textures un ou deux niveaux plus grossières pour soulager la mémoire vidéo." },
+    "nvapi_cvv": { "nom": "Mémoire vidéo visible (CVV)", "desc": "Option NVIDIA pour les cartes sans GPU_UPLOAD. Inutile sur Windows 11 récent." },
+    "first_person": { "nom": "Vue à la première personne", "desc": "Vue depuis les yeux du personnage (F7). Version 1.0.2.1 du jeu seulement." },
+    "scaling_mode": { "nom": "Échelle de rendu du jeu", "desc": "Taille de rendu du jeu lui-même ; ignorée quand DLSS ou FSR agrandit l'image." },
+    "taa": { "nom": "Anticrénelage temporel (TAA)", "desc": "TAA du jeu. Avec DLSS ou FSR, à laisser par défaut." },
+    "motion_blur": { "nom": "Flou de mouvement", "desc": "Flou de mouvement du jeu." },
+    "motion_blur_limit": { "nom": "Longueur du flou", "desc": "Longueur maximale du flou de mouvement (16 dans le jeu)." },
+    "motion_blur_scale": { "nom": "Force du flou", "desc": "Intensité du flou de mouvement (1 dans le jeu)." },
+    "gamma": { "nom": "Gamma", "desc": "Luminosité des tons moyens. 15 = réglage du jeu." },
+    "sync_interval": { "nom": "Intervalle de synchro", "desc": "Rafraîchissements d'écran par image ; n'agit que si la limite d'images est à 0." },
+
+    "desired_fps": { "nom": "Cadence souhaitée", "desc": "Cadence gardée à côté de la limite ; aucun effet trouvé." },
+    "directional_shadow_quality": { "nom": "Ombres du soleil", "desc": "Qualité des ombres du soleil." },
+    "global_illumination_quality": { "nom": "Illumination globale", "desc": "Lumière indirecte. Ultra provoque des traînées bleues sur les voitures (#1474)." },
+    "graphics_quality_preset": { "nom": "Préréglage graphique du jeu", "desc": "Numéro de préréglage du jeu ; aucun effet trouvé." },
+    "lighting_quality": { "nom": "Éclairage", "desc": "Qualité de l'éclairage." },
+    "local_shadow_quality": { "nom": "Ombres des lampes", "desc": "Qualité des ombres des lumières locales." },
+    "mirror_quality": { "nom": "Miroirs", "desc": "Qualité des reflets dans les miroirs." },
+    "particle_quality": { "nom": "Particules", "desc": "Qualité des particules." },
+    "reflection_quality": { "nom": "Reflets", "desc": "Qualité des reflets." },
+    "subsurface_scatter_quality": { "nom": "Rendu de la peau", "desc": "Lumière qui traverse la peau et les matières translucides." },
+    "tessellation": { "nom": "Tessellation", "desc": "Relief géométrique ajouté aux surfaces." },
+    "texture_quality": { "nom": "Qualité des textures", "desc": "Qualité des textures ; aucun effet trouvé." },
+    "volumetrics_quality": { "nom": "Effets volumétriques", "desc": "Brouillard et rayons de lumière." },
+    "water_quality": { "nom": "Eau", "desc": "Qualité de l'eau." },
+    "async_compute_enabled": { "nom": "Calcul asynchrone", "desc": "Laisse le jeu utiliser sa file de calcul parallèle." },
+    "alpha_transmission": { "nom": "Lumière à travers les feuilles", "desc": "Lumière qui traverse les surfaces fines : feuilles, tissus." },
+    "bvh_quality": { "nom": "Structures du ray tracing", "desc": "Qualité des structures utilisées par le ray tracing." },
+    "damage_models_enabled": { "nom": "Modèles de dégâts", "desc": "Dégâts des véhicules et des objets." },
+    "decal_quality": { "nom": "Marques et salissures", "desc": "Qualité des décalcomanies : impacts, saletés, inscriptions." },
+    "decoration_resolution_shift": { "nom": "Réduction des textures de décor", "desc": "Divise la résolution des textures de décoration (puissance de 2)." },
+    "deepsurface_quality": { "nom": "Surfaces qui se déforment", "desc": "Neige, boue et sable qui gardent les traces." },
+    "directional_screen_space_shadow_quality": { "nom": "Petites ombres du soleil", "desc": "Ombres de contact du soleil calculées à l'écran." },
+    "fur_display_quality": { "nom": "Fourrure", "desc": "Qualité de la fourrure." },
+    "grass_lod": { "nom": "Distance de l'herbe", "desc": "Distance d'affichage du détail de l'herbe." },
+    "hair_gpu_memory_budget": { "nom": "Mémoire des cheveux", "desc": "Mémoire vidéo réservée aux cheveux." },
+    "hair_simulation_quality": { "nom": "Mouvement des cheveux", "desc": "Qualité de la simulation des cheveux." },
+    "lod_scale": { "nom": "Distance des objets", "desc": "Distance d'affichage du détail des objets." },
+    "tex_lod_scale_global": { "nom": "Distance des textures", "desc": "Distance de détail de toutes les textures." },
+    "tex_lod_scale_mat_high": { "nom": "Textures fines, distance", "desc": "Distance de détail des matériaux très détaillés." },
+    "tex_lod_scale_mat_med": { "nom": "Textures moyennes, distance", "desc": "Distance de détail des matériaux moyens." },
+    "tex_lod_scale_mat_low": { "nom": "Textures simples, distance", "desc": "Distance de détail des matériaux simples." },
+    "tex_lod_scale_buildings": { "nom": "Textures des bâtiments, distance", "desc": "Distance de détail des textures des bâtiments." },
+    "tex_lod_scale_objects": { "nom": "Textures des objets, distance", "desc": "Distance de détail des textures des objets." },
+    "tex_lod_scale_hd": { "nom": "Modèles HD, distance", "desc": "Distance de détail des modèles très détaillés." },
+    "tex_lod_scale_orphan_hd": { "nom": "Modèles HD isolés, distance", "desc": "Distance de détail des modèles HD sans parent." },
+    "tex_lod_scale_lod": { "nom": "Modèles lointains", "desc": "Distance de détail des modèles lointains." },
+    "tex_lod_scale_slod1": { "nom": "Très loin, niveau 1", "desc": "Distance de détail des modèles très lointains, niveau 1." },
+    "tex_lod_scale_slod2": { "nom": "Très loin, niveau 2", "desc": "Distance de détail des modèles très lointains, niveau 2." },
+    "tex_lod_scale_slod3": { "nom": "Très loin, niveau 3", "desc": "Distance de détail des modèles très lointains, niveau 3." },
+    "tex_lod_scale_slod4": { "nom": "Très loin, niveau 4", "desc": "Distance de détail des modèles très lointains, niveau 4." },
+    "small_cull_threshold": { "nom": "Masquage des petits objets", "desc": "Taille sous laquelle les petits objets ne sont pas dessinés." },
+    "max_tex_upgrades_per_frame": { "nom": "Textures affinées par image", "desc": "Nombre maximal de textures améliorées à chaque image." },
+    "texture_streaming_quality": { "nom": "Chargement des textures", "desc": "Qualité du streaming des textures." },
+    "lens_flares_screen_res_div_exponent": { "nom": "Résolution des reflets d'objectif", "desc": "Divise la résolution des lens flares." },
+    "ped_max_texture_quality": { "nom": "Textures des personnages", "desc": "Qualité maximale des textures des passants." },
+    "ped_prop_max_texture_quality": { "nom": "Textures des accessoires", "desc": "Qualité maximale des accessoires des personnages." },
+    "pom_quality": { "nom": "Relief des sols et murs", "desc": "Effet de relief (parallax occlusion mapping)." },
+    "rt_directional_shadows": { "nom": "Ombres du soleil en ray tracing", "desc": "Ombres du soleil calculées en ray tracing." },
+    "rt_local_shadows": { "nom": "Ombres des lampes en ray tracing", "desc": "Ombres des lumières locales en ray tracing." },
+    "rt_lod_light_shadows": { "nom": "Ombres des lumières lointaines (RT)", "desc": "Ombres des lumières lointaines en ray tracing." },
+    "rt_dynamic_shadows": { "nom": "Ombres des objets mobiles (RT)", "desc": "Ombres des objets en mouvement en ray tracing." },
+    "shadow_alpha_shadow_quality": { "nom": "Ombres des surfaces transparentes", "desc": "Qualité des ombres des vitres, grillages, feuillages." },
+    "shadow_alpha_tinted_shadows": { "nom": "Ombres colorées des vitres", "desc": "Ombres teintées par les surfaces transparentes." },
+    "shadow_grass_shadows": { "nom": "Ombres de l'herbe", "desc": "Qualité des ombres de l'herbe." },
+    "shadow_long_shadows": { "nom": "Ombres longues", "desc": "Ombres qui s'étirent au lever et au coucher du soleil." },
+    "shadow_particle_shadows": { "nom": "Ombres des particules", "desc": "Ombres de la fumée et des particules." },
+    "shadow_soft_shadows": { "nom": "Ombres douces", "desc": "Bords adoucis des ombres." },
+    "sharpen_intensity": { "nom": "Netteté avancée", "desc": "Seconde force de netteté ; aucun effet trouvé." },
+    "ssro_sample_count": { "nom": "Échantillons à l'écran", "desc": "Échantillons des reflets et de l'occlusion calculés à l'écran." },
+    "transfer_queues_enabled": { "nom": "Files de transfert", "desc": "Laisse le jeu utiliser ses files de transfert." },
+    "tree_quality": { "nom": "Arbres", "desc": "Qualité des arbres." },
+    "tree_tessellation_enabled": { "nom": "Tessellation des arbres", "desc": "Relief géométrique des arbres." },
+    "imposter_quality": { "nom": "Objets lointains simplifiés", "desc": "Qualité des images plates qui remplacent les objets lointains." },
+    "vehicle_lod_bias": { "nom": "Détail des véhicules", "desc": "Biais de détail des véhicules (négatif = plus détaillé)." },
+    "vehicle_max_texture_quality": { "nom": "Textures des véhicules", "desc": "Qualité maximale des textures des véhicules." },
+    "vehicle_hd_count": { "nom": "Véhicules en haute définition", "desc": "Nombre de véhicules détaillés en même temps." },
+    "volumetrics_lighting_quality": { "nom": "Éclairage volumétrique", "desc": "Qualité de la lumière dans le brouillard et la fumée." },
+    "volumetrics_raymarch_resolution_unclamped": { "nom": "Volumétrique pleine résolution", "desc": "Calcule les effets volumétriques sans limite de résolution." },
+    "water_lighting_quality": { "nom": "Éclairage de l'eau", "desc": "Qualité de l'éclairage de l'eau." },
+    "water_reflection_res_x": { "nom": "Reflets de l'eau, largeur", "desc": "Largeur de l'image des reflets sur l'eau." },
+    "water_reflection_res_y": { "nom": "Reflets de l'eau, hauteur", "desc": "Hauteur de l'image des reflets sur l'eau." },
+    "water_reflection_ssr": { "nom": "Reflets écran sur l'eau", "desc": "Reflets calculés à l'écran sur l'eau." },
+    "water_simulation_quality": { "nom": "Simulation de l'eau", "desc": "Qualité de la simulation de l'eau." },
+    "water_surface_wave_sim_quality": { "nom": "Vagues", "desc": "Qualité de la simulation des vagues." },
+    "water_tessellation_quality": { "nom": "Relief de l'eau", "desc": "Tessellation de la surface de l'eau." },
+    "weapon_max_texture_quality": { "nom": "Textures des armes", "desc": "Qualité maximale des textures des armes." },
+    "world_height_shadow_quality": { "nom": "Ombres du relief", "desc": "Ombres du relief du monde vu de haut." },
+    "map_msaa": { "nom": "Anticrénelage de la carte", "desc": "Multi-échantillonnage de la carte." },
+    "vrs_enabled": { "nom": "Ombrage à taux variable", "desc": "Calcule moins de détail là où l'œil ne le voit pas (VRS)." },
+    "timecycle_quality": { "nom": "Cycle jour-nuit", "desc": "Qualité des effets liés à l'heure de la journée." },
+    "manual_mip_bias": { "nom": "Netteté des textures", "desc": "Biais des textures : négatif = plus net, positif = plus flou." },
+
+    "pipeline_cache_dir": { "nom": "Dossier du cache des pipelines", "desc": "Où sont gardés les shaders compilés. Pris en compte au prochain lancement." },
+    "keep_graphics_pipelines": { "nom": "Garder les pipelines en RAM", "desc": "Seulement avec 64 Go de RAM ou plus. Pris en compte au prochain lancement." },
+    "memory_saver": { "nom": "Économiseur de mémoire", "desc": "Libère plus tôt la RAM inutilisée." },
+    "graphics": { "nom": "Qualité graphique globale", "desc": "Préréglage de Causeway appliqué à toutes les qualités." }
+  },
+  "essentiels": [
+    {
+      "titre": "Image",
+      "reglages": [
+        { "fichier": "jeu", "cle": "upscaler" },
+        { "fichier": "jeu", "cle": "upscaler_mode" },
+        { "fichier": "lancement", "cle": "LARP_DLSS_PRESET" },
+        { "fichier": "jeu", "cle": "upscaler_sharpening" },
+        { "fichier": "jeu", "cle": "frame_generation" },
+        { "fichier": "jeu", "cle": "frame_generator" },
+        { "fichier": "jeu", "cle": "reflex" }
+      ]
+    },
+    {
+      "titre": "Qualité",
+      "reglages": [
+        { "fichier": "jeu", "cle": "global_illumination_quality" },
+        { "fichier": "jeu", "cle": "lighting_quality" },
+        { "fichier": "jeu", "cle": "directional_shadow_quality" },
+        { "fichier": "jeu", "cle": "local_shadow_quality" },
+        { "fichier": "jeu", "cle": "reflection_quality" },
+        { "fichier": "jeu", "cle": "tessellation" },
+        { "fichier": "jeu", "cle": "tree_quality" },
+        { "fichier": "jeu", "cle": "texture_detail" },
+        { "fichier": "jeu", "cle": "manual_mip_bias" }
+      ]
+    },
+    {
+      "titre": "Affichage",
+      "reglages": [
+        { "fichier": "jeu", "cle": "gamma" },
+        { "fichier": "jeu", "cle": "exposure" },
+        { "fichier": "jeu", "cle": "motion_blur" },
+        { "fichier": "lancement", "cle": "LARP_DISPLAY_MODE" },
+        { "fichier": "lancement", "cle": "LARP_PROMPTS" }
+      ]
+    }
+  ],
+  "kv": {
+    "lancement-larp": [
+      { "cle": "LARP_DLSS_PRESET", "nom": "Modèle DLSS", "desc": "Lettre du modèle DLSS utilisé pour agrandir l'image. Par défaut : M.", "options": [
+        { "v": "", "l": "Par défaut (M)" }, { "v": "J", "l": "J" }, { "v": "K", "l": "K" }, { "v": "L", "l": "L" }, { "v": "M", "l": "M" } ] },
+      { "cle": "LARP_RESOLUTION", "nom": "Résolution", "desc": "Taille de l'image du jeu. Remplace la résolution du menu F10.", "options": [
+        { "v": "", "l": "Par défaut" }, { "v": "1280x720", "l": "1280 × 720" }, { "v": "1920x1080", "l": "1920 × 1080" }, { "v": "2560x1440", "l": "2560 × 1440" }, { "v": "3840x2160", "l": "3840 × 2160" } ] },
+      { "cle": "LARP_DISPLAY_MODE", "nom": "Mode d'affichage", "desc": "Plein écran sans bordure ou fenêtre. Alt+Entrée bascule aussi en jeu.", "options": [
+        { "v": "", "l": "Par défaut" }, { "v": "borderless", "l": "Sans bordure" }, { "v": "windowed", "l": "Fenêtré" } ] },
+      { "cle": "LARP_PROMPTS", "nom": "Icônes des boutons", "desc": "Icônes affichées en jeu. Auto suit la dernière manette ou le clavier utilisés.", "options": [
+        { "v": "", "l": "Auto" }, { "v": "xbox", "l": "Xbox" }, { "v": "playstation", "l": "PlayStation" }, { "v": "keys", "l": "Clavier" } ] },
+      { "cle": "compile_threads", "nom": "Fils de compilation", "desc": "Fils qui préparent les shaders. Chacun prend environ 0,5 Go de RAM.", "options": [
+        { "v": "auto", "l": "Auto" }, { "v": "4", "l": "4" }, { "v": "6", "l": "6" }, { "v": "8", "l": "8" }, { "v": "12", "l": "12" }, { "v": "16", "l": "16" } ] }
+    ],
+    "options-larp": [
+      { "cle": "frame_rate", "nom": "Limite d'images", "desc": "Cadence imposée au jeu à chaque lancement. 50 avec la génération 2x donne 100 images, calé sur un écran 100 Hz. LARP ne monte pas au-dessus de 60.", "options": [
+        { "v": "", "l": "Par défaut (60)" }, { "v": "30", "l": "30" }, { "v": "40", "l": "40" }, { "v": "50", "l": "50" }, { "v": "60", "l": "60" } ] },
+      { "cle": "stream_budget", "nom": "Budget de streaming", "desc": "Mémoire réservée au chargement des données du monde.", "options": [
+        { "v": "default", "l": "Par défaut" }, { "v": "2000", "l": "2000 Mo" }, { "v": "3000", "l": "3000 Mo" }, { "v": "4000", "l": "4000 Mo" }, { "v": "5000", "l": "5000 Mo" }, { "v": "6000", "l": "6000 Mo" } ] }
+    ],
+    "lancement-causeway": [
+      { "cle": "LARP_UPSCALER", "nom": "Upscaler", "desc": "Imposé au jeu par Causeway : remplace le réglage du menu F10.", "options": [
+        { "v": "", "l": "Celui du jeu" }, { "v": "dlss", "l": "DLSS" }, { "v": "fsr", "l": "FSR" } ] },
+      { "cle": "LARP_UPSCALER_SCALE", "nom": "Échelle de rendu", "desc": "Part de la sortie rendue avant agrandissement. 1 = natif (DLAA), plus lourd.", "options": [
+        { "v": "", "l": "Par défaut" }, { "v": "1", "l": "Natif (1)" }, { "v": "0.667", "l": "Qualité (0,667)" }, { "v": "0.58", "l": "Équilibré (0,58)" }, { "v": "0.5", "l": "Performance (0,5)" }, { "v": "0.33", "l": "Ultra perf. (0,33)" } ] },
+      { "cle": "LARP_FRAME_GENERATION", "nom": "Génération d'images", "desc": "Imposée au jeu par Causeway : remplace le réglage du menu F10.", "options": [
+        { "v": "", "l": "Par défaut" }, { "v": "off", "l": "Non" }, { "v": "2x", "l": "2x" }, { "v": "3x", "l": "3x" }, { "v": "4x", "l": "4x" } ] },
+      { "cle": "LARP_REFLEX", "nom": "NVIDIA Reflex", "desc": "Réduit le délai entre la manette et l'écran.", "options": [
+        { "v": "", "l": "Par défaut" }, { "v": "off", "l": "Non" }, { "v": "on", "l": "Oui" }, { "v": "boost", "l": "Boost" } ] },
+      { "cle": "LARP_RAY_TRACING", "nom": "Ray tracing", "desc": "Réduit = sans ombres en ray tracing.", "options": [
+        { "v": "", "l": "Par défaut" }, { "v": "full", "l": "Complet" }, { "v": "reduced", "l": "Réduit" }, { "v": "off", "l": "Non" } ] },
+      { "cle": "LARP_DLSS_PRESET", "nom": "Modèle DLSS", "desc": "Lettre du modèle DLSS utilisé pour agrandir l'image. Par défaut : M.", "options": [
+        { "v": "", "l": "Par défaut (M)" }, { "v": "J", "l": "J" }, { "v": "K", "l": "K" }, { "v": "L", "l": "L" }, { "v": "M", "l": "M" } ] }
+    ],
+    "options-causeway": [
+      { "cle": "frame_rate", "nom": "Limite d'images", "desc": "Cadence imposée au jeu à chaque lancement.", "options": [
+        { "v": "30", "l": "30" }, { "v": "40", "l": "40" }, { "v": "60", "l": "60" } ] },
+      { "cle": "resolution", "nom": "Résolution", "desc": "Auto = la taille de l'écran.", "options": [
+        { "v": "auto", "l": "Auto" }, { "v": "default", "l": "Celle du jeu" }, { "v": "1920x1080", "l": "1920 × 1080" }, { "v": "2560x1440", "l": "2560 × 1440" } ] },
+      { "cle": "prompts", "nom": "Icônes des boutons", "desc": "Icônes affichées en jeu.", "options": [
+        { "v": "auto", "l": "Auto" }, { "v": "xbox", "l": "Xbox" }, { "v": "ps", "l": "PlayStation" }, { "v": "keys", "l": "Clavier" } ] },
+      { "cle": "dualsense_triggers", "nom": "Gâchettes DualSense", "desc": "Légère résistance des gâchettes d'une manette PlayStation.", "options": [
+        { "v": "on", "l": "Oui" }, { "v": "off", "l": "Non" } ] }
+    ]
+  },
+  "profils": [
+    {
+      "id": "performance",
+      "nom": "Performance",
+      "desc": "Qualité laissée au jeu (Series S), génération d'images 2x. Pour les cartes modestes.",
+      "valeurs": { "jeu": {
+        "frame_generation": "2x",
+        "global_illumination_quality": "default", "lighting_quality": "default",
+        "directional_shadow_quality": "default", "local_shadow_quality": "default", "reflection_quality": "default",
+        "tessellation": "default", "tree_quality": "default", "imposter_quality": "default",
+        "vehicle_max_texture_quality": "default", "pom_quality": "default",
+        "upscaler_sharpening": "default", "manual_mip_bias": "default"
+      } }
+    },
+    {
+      "id": "equilibre",
+      "nom": "Équilibré",
+      "desc": "Lumière, ombres et reflets relevés, génération d'images 2x.",
+      "valeurs": { "jeu": {
+        "frame_generation": "2x",
+        "global_illumination_quality": "high", "lighting_quality": "high",
+        "directional_shadow_quality": "high", "local_shadow_quality": "medium", "reflection_quality": "medium",
+        "tessellation": "default", "tree_quality": "default", "imposter_quality": "default",
+        "vehicle_max_texture_quality": "default", "pom_quality": "default",
+        "upscaler_sharpening": "default", "manual_mip_bias": "default"
+      } }
+    },
+    {
+      "id": "qualite",
+      "nom": "Qualité",
+      "desc": "Lumière, ombres, reflets, détail, végétation et netteté relevés, génération d'images 2x.",
+      "valeurs": { "jeu": {
+        "frame_generation": "2x",
+        "global_illumination_quality": "high", "lighting_quality": "high",
+        "directional_shadow_quality": "high", "local_shadow_quality": "medium", "reflection_quality": "medium",
+        "tessellation": "high", "tree_quality": "high", "imposter_quality": "medium",
+        "vehicle_max_texture_quality": "high", "pom_quality": "high",
+        "upscaler_sharpening": "0.3", "manual_mip_bias": "-0.5"
+      } }
+    }
+  ]
+}
