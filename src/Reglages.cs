@@ -3,7 +3,7 @@ namespace Leonida;
 sealed class FicheCle { public string Nom, Desc; public Dictionary<string, string> Valeurs; }
 // Catégorie : id d'une section de la fiche (ex. « image »). ProchainLancement : lu au démarrage du jeu seulement.
 // AConfirmer : nom ou valeurs pas encore confirmés avec le runner.
-sealed class DefinitionKv { public string Cle, Nom, Desc, Categorie; public List<OptionValeur> Options; public bool Libre, ProchainLancement, Experimental, AConfirmer; }
+sealed class DefinitionKv { public string Cle, Nom, Desc, Categorie; public List<OptionValeur> Options; public bool Libre, ProchainLancement, Experimental, AConfirmer; public string Placeholder; }
 sealed class RefReglage { public string Fichier, Cle; }
 sealed class Groupe { public string Titre; public List<RefReglage> Reglages; }
 sealed class PresetFiche { public string Id, Nom, Desc; public Dictionary<string, Dictionary<string, string>> Valeurs; }
@@ -32,7 +32,7 @@ sealed class Fiche
     }
 
     // Ordre des catégories des options de T2's Daddy dans Réglages.
-    static readonly string[] CategoriesT2 = { "image", "performance", "stabilite", "sauvegardes", "avance" };
+    static readonly string[] CategoriesT2 = { "image", "performance", "stabilite", "sauvegardes", "radio", "avance" };
     // Réglages de lancement de LARP d'origine repris tels quels pour T2's Daddy, avec leur catégorie.
     static readonly Dictionary<string, string> CategorieLarp = new(StringComparer.OrdinalIgnoreCase)
     {
@@ -73,7 +73,7 @@ sealed class Fiche
             foreach (var d in propres)
             {
                 if (!textes.TryGetValue(d.Cle, out var x)) continue;
-                d.Nom = x.Nom ?? d.Nom; d.Desc = x.Desc ?? d.Desc;
+                d.Nom = x.Nom ?? d.Nom; d.Desc = x.Desc ?? d.Desc; d.Placeholder = x.Placeholder ?? d.Placeholder;
                 if (x.Options != null)
                     foreach (var o in d.Options ?? new()) { var eo = x.Options.FirstOrDefault(y => y.V == o.V); if (eo != null) o.L = eo.L; }
             }
@@ -113,7 +113,7 @@ sealed class Fiche
 }
 
 sealed class Impose { public string Variable, Valeur, Source; }
-sealed class VueReglage { public string Cle, Nom, Desc, Valeur; public List<OptionValeur> Options; public int? Min, Max; public bool Libre, Prochain, Experimental, AConfirmer; public Impose Impose; }
+sealed class VueReglage { public string Cle, Nom, Desc, Valeur; public List<OptionValeur> Options; public int? Min, Max; public bool Libre, Prochain, Experimental, AConfirmer; public string Placeholder; public Impose Impose; }
 sealed class VueSection { public string Id, Nom; public List<VueReglage> Reglages = new(); }
 sealed class VueFichier { public string Id, Nom, Format, Chemin, Erreur; public bool Existe; public List<VueSection> Sections = new(); }
 sealed class VueReglages { public string Runner; public bool Verrou, T2; public List<VueFichier> Fichiers = new(); public List<Groupe> Essentiels; }
@@ -186,7 +186,7 @@ static class Reglages
                         if (opt != null) v = opt.V;
                         Section(def.Categorie).Reglages.Add(new VueReglage
                         {
-                            Cle = def.Cle, Nom = def.Nom, Desc = def.Desc, Valeur = v, Libre = def.Libre, Options = def.Options,
+                            Cle = def.Cle, Nom = def.Nom, Desc = def.Desc, Valeur = v, Libre = def.Libre, Options = def.Options, Placeholder = def.Placeholder,
                             Prochain = def.ProchainLancement, Experimental = def.Experimental, AConfirmer = def.AConfirmer,
                         });
                     }
@@ -258,6 +258,7 @@ static class Reglages
             {
                 var val = (c.Valeur ?? "").Trim();
                 if (val.Contains('\n') || val.Contains('\r')) throw new InvalidDataException("Valeur invalide pour " + c.Cle);
+                if (!larp) val = Spotify.Normaliser(c.Cle, val);
                 if (valider) Verifier(larp, regs, defs, c.Cle, val);
                 else if (larp && !regs.ContainsKey(c.Cle)) continue;
                 actuel.TryGetValue(c.Cle, out var avant);

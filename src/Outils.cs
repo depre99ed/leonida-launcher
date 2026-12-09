@@ -124,6 +124,7 @@ sealed class Etat
     public DateTime? LauncherVerifieLe;
     public bool ImportSauvegardesPropose;                    // l'import de sauvegardes d'un autre runner a été proposé une fois
     public Telechargeable MajLauncher;                       // nouvelle version du launcher, s'il y en a une
+    public List<string> ImportDiffere;                       // guide du premier lancement : emplacements à importer dès qu'un runner est installé
 
     static string Chemin => Path.Combine(Dossiers.Donnees, "etat.json");
 

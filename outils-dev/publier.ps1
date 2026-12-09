@@ -5,7 +5,7 @@
 # Usage : powershell -ExecutionPolicy Bypass -File outils-dev\publier.ps1 [-Depot proprio/launcher] [-RunnerNom "T2's Daddy" -RunnerDepot depre99ed/t2s-daddy]
 # Archive du runner publiée sur ce dépôt : t2s-daddy-v1.2.3-t2.2-windows-FULL.zip (FULL gardé pour que le sélecteur la préfère).
 param(
-    [string]$Nom = 'Leonida Launcher',
+    [string]$Nom = 'T2 Launcher',
     [string]$Icone = (Join-Path (Split-Path $PSScriptRoot -Parent) 'marque\leonida.ico'),
     [string]$Depot = '',
     [string]$RunnerNom = "T2's Daddy",
@@ -39,6 +39,11 @@ Copy-Item (Join-Path $source 'LICENSE') (Join-Path $app 'LICENSE.txt') -Force
 $marque = [ordered]@{ nom = $Nom; id = $id; icone = 'icone.ico'; depot = $Depot }
 if ($RunnerDepot) { $marque.runnerDefaut = [ordered]@{ nom = $RunnerNom; depot = $RunnerDepot } }
 [IO.File]::WriteAllText((Join-Path $app 'marque.json'), ($marque | ConvertTo-Json -Depth 4), (New-Object Text.UTF8Encoding($false)))
+# Contrôle : sans ces deux fichiers, la fenêtre, la barre des tâches et les jeux de raccourcis n'auraient pas l'icône de la marque.
+$verif = Get-Content (Join-Path $app 'marque.json') -Raw -Encoding UTF8 | ConvertFrom-Json
+if ($verif.nom -ne $Nom -or -not (Test-Path (Join-Path $app $verif.icone))) { throw "marque.json ou son icône manque dans le dossier publié." }
+Add-Type -AssemblyName System.Drawing
+if (-not [System.Drawing.Icon]::ExtractAssociatedIcon((Join-Path $app 'Leonida.exe'))) { throw "Leonida.exe n'a pas d'icône intégrée." }
 # PowerShell 5.1 ne lit l'UTF-8 accentué qu'avec un BOM.
 $ps1 = [IO.File]::ReadAllText((Join-Path $source 'installateur\desinstaller.ps1'), [Text.Encoding]::UTF8)
 [IO.File]::WriteAllText((Join-Path $app 'desinstaller.ps1'), $ps1, (New-Object Text.UTF8Encoding($true)))

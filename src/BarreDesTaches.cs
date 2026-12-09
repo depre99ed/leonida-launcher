@@ -66,12 +66,33 @@ static class BarreDesTaches
                 Journal.Ecrire($"Raccourci « {Path.GetFileName(lnk)} » : il vise maintenant {Path.GetFileName(exe)}.");
             }
 
+            // Raccourci sans icône, ou dont le fichier d'icône n'existe plus : il prend celle de l'exe.
+            bool iconeRepare = false;
+            {
+                var icone = new StringBuilder(1024);
+                lien.GetIconLocation(icone, icone.Capacity, out _);
+                var fichierIcone = Environment.ExpandEnvironmentVariables(icone.ToString());
+                if (fichierIcone.Length == 0 || !File.Exists(fichierIcone))
+                {
+                    lien.SetIconLocation(exe, 0);
+                    iconeRepare = true;
+                }
+            }
+
             var store = (IPropertyStore)lien;
             var cle = CleAppId;
             store.GetValue(ref cle, out var actuel);
             string valeur = actuel.vt == 31 ? Marshal.PtrToStringUni(actuel.p) : null;   // VT_LPWSTR
             PropVariantClear(ref actuel);
-            if (valeur == Natif.AppId) return;
+            if (valeur == Natif.AppId)
+            {
+                if (iconeRepare)
+                {
+                    fichier.Save(null, true);
+                    Journal.Ecrire($"Raccourci « {Path.GetFileName(lnk)} » : icône du programme remise.");
+                }
+                return;
+            }
 
             var nouveau = new PROPVARIANT { vt = 31, p = Marshal.StringToCoTaskMemUni(Natif.AppId) };
             try
@@ -81,7 +102,7 @@ static class BarreDesTaches
             }
             finally { PropVariantClear(ref nouveau); }
             fichier.Save(null, true);
-            Journal.Ecrire($"Raccourci « {Path.GetFileName(lnk)} » : identifiant de barre des tâches ajouté.");
+            Journal.Ecrire($"Raccourci « {Path.GetFileName(lnk)} » : identifiant de barre des tâches ajouté" + (iconeRepare ? " et icône du programme remise." : "."));
         }
         finally { Marshal.FinalReleaseComObject(lien); }
     }

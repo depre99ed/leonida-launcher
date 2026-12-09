@@ -59,7 +59,7 @@ sealed class Manifeste
         NomFiche ??= EstT2 ? "t2" : "larp";
         Processus ??= new ProcessusJeu { Nom = "larp", Dossier = @"{installation}\bin" };
         Test ??= new InfosTest { Exe = @"{installation}\bin\larp.exe", Cache = @"{installation}\cache", Donnees = @"{installation}\data" };
-        VersionDepuis ??= new SourceVersion { Fichier = @"{installation}\BUILD.txt", Motif = @"(?:LARP|T2['’]?s Daddy|tk2['’]?s dady) v(\d+(?:\.\d+)+)" };
+        VersionDepuis ??= new SourceVersion { Fichier = @"{installation}\BUILD.txt", Motif = @"(?:LARP|T2['’]?s Daddy|tk2['’]?s dady) v?(\d+(?:\.\d+)+(?:-[A-Za-z][A-Za-z0-9]*(?:\.\d+)*)?)" };
         Fichiers ??= new()
         {
             new() { Id = "jeu", Nom = "Réglages du jeu", Chemin = @"{installation}\data\7952987A\settings.ini", Format = "larp-ini" },

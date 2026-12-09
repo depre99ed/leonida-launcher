@@ -113,6 +113,11 @@ sealed partial class Hote
                 catch (Exception ex) { Journal.Ecrire(ex, "copie des sauvegardes"); }
             }
             if (Runners.Count == 1 || p?["utiliser"]?.GetValue<bool>() == true) { Etat.RunnerActif = id; Etat.Sauver(); }
+            if (Etat.ImportDiffere?.Count > 0)
+            {
+                Progres("sauvegardes", "Import de tes sauvegardes");
+                await Task.Run(() => AppliquerImportDiffere(Runner(id)));
+            }
             Progres("fini", texte);
             return new { init = Init(), id, texte };
         }
@@ -130,16 +135,23 @@ sealed partial class Hote
         }
     }
 
-    // Mise à jour d'un runner installé par le launcher depuis GitHub : la nouvelle version
-    // remplace l'ancienne, qui est gardée à côté ; sauvegardes, cache et réglages sont repris.
+    // Mise à jour d'un runner installé par le launcher depuis GitHub : la nouvelle version remplace simplement l'ancienne
+    // (l'ancienne n'est pas gardée). Sauvegardes et données (data, même si c'est une jonction), cache de shaders, launcher.ini,
+    // options.ini, controls.ini et tout fichier du joueur absent de la nouvelle archive restent en place. L'archive est
+    // décompressée à part et vérifiée avant l'échange ; si l'échange échoue, l'état d'avant est remis (Remplacement.Runner).
     async Task<object> MettreAJourRunner(string idRunner)
     {
         var r = Runner(idRunner);
         if (Garde.JeuEnCours(Runners)) throw new InvalidOperationException("Ferme le jeu avant de mettre à jour.");
+        if (Banc.Actif) throw new InvalidOperationException("Un test automatique est en cours : attends sa fin ou annule-le.");
         var depot = r.Origine?.Depot ?? r.Github;
         if (!r.EstLarp || r.Origine == null || string.IsNullOrEmpty(depot))
             throw new InvalidOperationException("Ce runner n'a pas été installé par le launcher : mets-le à jour avec son propre outil.");
         if (installation != null) throw new InvalidOperationException("Une installation est déjà en cours.");
+        var inst = r.X(r.Installation);
+        if (string.IsNullOrEmpty(inst) || !Directory.Exists(inst)) throw new DirectoryNotFoundException("Dossier du runner introuvable : " + inst);
+        if (!string.IsNullOrEmpty(r.Dossier) && !string.Equals(Path.GetFullPath(r.X(r.Dossier)).TrimEnd('\\'), Path.GetFullPath(inst).TrimEnd('\\'), StringComparison.OrdinalIgnoreCase))
+            throw new InvalidOperationException("Ce runner range ses réglages à côté de son dossier de programme : mets-le à jour avec son propre outil.");
         installation = new CancellationTokenSource();
         var ct = installation.Token;
         var temp = Path.Combine(Installation.Dossier, "_telechargement");
@@ -155,20 +167,13 @@ sealed partial class Hote
             await Task.Run(() => Installation.Decompresser(archive, neuf), ct);
             var (m2, _) = Installation.Reconnaitre(neuf, r.Nom, null);
             if (!m2.EstLarp) throw new InvalidOperationException("La nouvelle version n'est pas une installation LARP reconnue.");
+            var verif = Registre.Copie(m2);
+            verif.Completer();
+            if (!verif.Installe) throw new InvalidOperationException("La nouvelle archive ne contient pas le programme du runner : rien n'a été changé.");
 
             Progres("remplacement", "Installation de la nouvelle version");
-            var inst = r.X(r.Installation);
-            var ancienne = $"{inst}.v{r.VersionLue() ?? "ancienne"}";
-            for (int i = 2; Directory.Exists(ancienne); i++) ancienne = $"{inst}.v{r.VersionLue()}-{i}";
-            Directory.Move(inst, ancienne);
-            Directory.Move(m2.Installation, inst);
-            foreach (var garde in new[] { "data", "cache", "logs", "options.ini", "controls.ini", "game-dir.txt" })
-            {
-                var a = Path.Combine(ancienne, garde);
-                var b = Path.Combine(inst, garde);
-                if (Directory.Exists(a)) { if (Directory.Exists(b)) Directory.Delete(b, true); Directory.Move(a, b); }
-                else if (File.Exists(a)) File.Copy(a, b, true);
-            }
+            ct.ThrowIfCancellationRequested();
+            await Task.Run(() => Remplacement.Runner(inst, m2.Installation, () => Garde.JeuEnCours(Runners)));
             r.Origine.Version = choix.Version;
             r.Origine.Fichier = choix.Nom;
             r.Origine.Lien = choix.Url;
@@ -176,9 +181,11 @@ sealed partial class Hote
             copie.Origine = r.Origine;
             Json.Ecrire(r.Source, copie);
             Etat.MajDispo.Remove(r.Id);
+            Majs.RemoveAll(m => m.Type == "runner" && m.Id == r.Id);
             Etat.Sauver();
+            Journal.Ecrire($"Runner « {r.Nom} » mis à jour vers {choix.Version} ({choix.Nom}).");
             Recharger();
-            Progres("fini", $"{r.Nom} est à jour ({choix.Version}). L'ancienne version est gardée dans {Path.GetFileName(ancienne)}.");
+            Progres("fini", $"{r.Nom} est à jour ({choix.Version}). Tes sauvegardes, ton cache et tes réglages sont gardés.");
             return Init();
         }
         catch { Progres("fini", ""); throw; }
@@ -192,56 +199,54 @@ sealed partial class Hote
     }
 
     // ---------------------------------------------------------------- le launcher lui-même
-    public async Task VerifierLauncher(bool forcer)
-    {
-        if (string.IsNullOrEmpty(Marque.Depot)) return;
-        if (!forcer && Etat.LauncherVerifieLe is DateTime d && (DateTime.Now - d).TotalHours < 6) return;
-        try
-        {
-            using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(15));
-            var l = await Installation.Github(Marque.Depot, null, cts.Token);
-            var zip = l.FirstOrDefault(x => x.Nom.EndsWith(".zip", StringComparison.OrdinalIgnoreCase) && x.Nom.Contains("portable", StringComparison.OrdinalIgnoreCase))
-                ?? l.FirstOrDefault(x => x.Nom.EndsWith(".zip", StringComparison.OrdinalIgnoreCase));
-            var v = Regex.Match(zip?.Version ?? "", @"\d+(?:\.\d+)+").Value;
-            Etat.MajLauncher = zip != null && v.Length > 0 && PlusRecente(v, Version) ? zip : null;
-        }
-        catch (Exception ex) { Journal.Ecrire("Vérification du launcher : " + ex.Message); }
-        Etat.LauncherVerifieLe = DateTime.Now;
-        Etat.Sauver();
-    }
-
-    // Télécharge la nouvelle version, puis un petit script remplace les fichiers une fois le
-    // launcher fermé (données, runners et installations ne sont pas touchés) et le relance.
+    // Télécharge le zip portable de la release (somme SHA-256 vérifiée avec le « digest » de GitHub), le décompresse à part, puis un petit
+    // script remplace les fichiers du programme une fois le launcher fermé et le relance (voir Remplacement.ScriptLauncher).
+    // Jamais touchés : donnees, runners, installations, ni le marque.json local (la copie personnelle a son propre nom).
     // L'ancienne version reste dans « ancienne-version ».
     async Task MettreAJourLauncher()
     {
         var t = Etat.MajLauncher ?? throw new InvalidOperationException("Aucune mise à jour du launcher disponible.");
         if (Banc.Actif || Garde.JeuEnCours(Runners)) throw new InvalidOperationException("Ferme le jeu (ou attends la fin du test) avant de mettre à jour.");
+        if (string.IsNullOrEmpty(t.Digest) || !t.Digest.StartsWith("sha256:", StringComparison.OrdinalIgnoreCase))
+            throw new InvalidOperationException("GitHub n'annonce pas de somme de contrôle (SHA-256) pour ce fichier : mise à jour refusée par sécurité.");
         var temp = Path.Combine(Path.GetTempPath(), "maj-launcher-" + Guid.NewGuid().ToString("N")[..8]);
-        Progres("telechargement", $"Téléchargement de {t.Nom}", 0, t.Taille);
-        var zip = await Installation.Telecharger(t, temp, (lu, total) => Progres("telechargement", $"Téléchargement de {t.Nom}", lu, total), CancellationToken.None);
-        var extrait = Path.Combine(temp, "fichiers");
-        Installation.Decompresser(zip, extrait);
-        var racine = extrait;
-        while (Directory.GetFiles(racine).Length == 0 && Directory.GetDirectories(racine).Length == 1) racine = Directory.GetDirectories(racine)[0];
-        var exe = Path.GetFileName(Environment.ProcessPath ?? "Leonida.exe");
-        if (!File.Exists(Path.Combine(racine, exe))) throw new InvalidOperationException("Le fichier téléchargé ne contient pas le launcher.");
-        var app = Dossiers.App.TrimEnd('\\');
-        var exclus = "donnees runners installations ancienne-version source";
-        var script = Path.Combine(temp, "maj.cmd");
-        File.WriteAllText(script, string.Join("\r\n", new[]
+        try
         {
-            "@echo off",
-            ":attente",
-            $"tasklist /FI \"PID eq {Environment.ProcessId}\" | find \"{Environment.ProcessId}\" >nul && (timeout /t 1 /nobreak >nul & goto attente)",
-            $"robocopy \"{app}\" \"{app}\\ancienne-version\" /E /XD {exclus} /NFL /NDL /NJH /NJS /NP >nul",
-            $"robocopy \"{racine}\" \"{app}\" /E /XD donnees runners installations /NFL /NDL /NJH /NJS /NP >nul",
-            $"for %%F in (\"{Heritage.Exe}\" \"{Path.GetFileNameWithoutExtension(Heritage.Exe)}.dll\" \"{Path.GetFileNameWithoutExtension(Heritage.Exe)}.pdb\" \"{Path.GetFileNameWithoutExtension(Heritage.Exe)}.deps.json\" \"{Path.GetFileNameWithoutExtension(Heritage.Exe)}.runtimeconfig.json\") do del /q \"{app}\\%%~F\" >nul 2>&1",
-            $"start \"\" \"{app}\\{exe}\"",
-            "",
-        }), System.Text.Encoding.Default);
-        Process.Start(new ProcessStartInfo(Environment.GetEnvironmentVariable("ComSpec") ?? "cmd.exe", $"/d /c \"\"{script}\"\"") { UseShellExecute = false, CreateNoWindow = true });
-        Progres("fini", "Redémarrage du launcher…");
-        SurFil(() => Application.Exit());
+            Progres("telechargement", $"Téléchargement de {t.Nom}", 0, t.Taille);
+            var zip = await Installation.Telecharger(t, temp, (lu, total) => Progres("telechargement", $"Téléchargement de {t.Nom}", lu, total), CancellationToken.None);
+            Progres("decompression", "Vérification et décompression");
+            var extrait = Path.Combine(temp, "fichiers");
+            await Task.Run(() => Installation.Decompresser(zip, extrait));
+            var racine = extrait;
+            while (Directory.GetFiles(racine).Length == 0 && Directory.GetDirectories(racine).Length == 1) racine = Directory.GetDirectories(racine)[0];
+            var exe = Path.GetFileName(Environment.ProcessPath ?? "Leonida.exe");
+            if (!File.Exists(Path.Combine(racine, exe))) throw new InvalidOperationException("Le fichier téléchargé ne contient pas le launcher.");
+            var app = Dossiers.App.TrimEnd('\\');
+            // marque.json local gardé s'il existe avec un autre nom que celui de la release (copie personnelle), ou s'il n'existe pas.
+            var local = Remplacement.NomDeMarque(app);
+            // Le marque.json local n'est gardé que pour une copie personnelle (nom à elle) ; une copie
+            // publique, même sous un ancien nom public, prend celui de la nouvelle version.
+            string[] anciensNomsPublics = { "Leonida Launcher" };
+            bool garderMarque = File.Exists(Path.Combine(app, "marque.json")) && local != null
+                && !string.Equals(local, Remplacement.NomDeMarque(racine), StringComparison.Ordinal)
+                && !anciensNomsPublics.Contains(local);
+            var vieux = Path.GetFileNameWithoutExtension(Heritage.Exe);
+            var heritage = new[] { Heritage.Exe, vieux + ".dll", vieux + ".pdb", vieux + ".deps.json", vieux + ".runtimeconfig.json" };
+            var script = Path.Combine(temp, "maj.cmd");
+            File.WriteAllText(script, Remplacement.ScriptLauncher(Environment.ProcessId, app, racine, exe, temp, garderMarque, heritage), System.Text.Encoding.Default);
+            Etat.MajLauncher = null;
+            Majs.RemoveAll(m => m.Type == "launcher");
+            Etat.Sauver();
+            Journal.Ecrire($"Mise à jour du launcher vers {t.Version} : remplacement des fichiers après la fermeture.");
+            Process.Start(new ProcessStartInfo(Environment.GetEnvironmentVariable("ComSpec") ?? "cmd.exe", $"/d /c \"\"{script}\"\"") { UseShellExecute = false, CreateNoWindow = true });
+            Progres("fini", "Redémarrage du launcher…");
+            SurFil(() => Application.Exit());
+        }
+        catch
+        {
+            Progres("fini", "");
+            try { if (Directory.Exists(temp)) Directory.Delete(temp, true); } catch { }
+            throw;
+        }
     }
 }

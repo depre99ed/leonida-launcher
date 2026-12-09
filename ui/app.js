@@ -216,7 +216,7 @@ function controle(fid, s, val, off) {
     </div>`;
   }
   if (s.libre) {
-    return `<input class="champ" type="text" spellcheck="false" style="width:280px" placeholder="Par défaut"
+    return `<input class="champ" type="text" spellcheck="false" style="width:280px" placeholder="${esc(s.placeholder || 'Par défaut')}"
       value="${esc(val === 'default' ? '' : val)}" data-a="libre" ${attrs} data-k="t-${esc(k)}" ${dis}>`;
   }
   const opts = (s.options || []).slice();
@@ -412,6 +412,7 @@ const TYPES = { profil: 'Profil prêt', config: 'Ta config' };
 function corpsPresets() {
   const r = ra();
   const L = S.pre.runner === r?.id ? S.pre.liste : null;
+  const occupe = !!S.tst.banc || S.jeu.enCours;
   const groupe = (titre, type, videTexte) => {
     const items = (L || []).filter(p => p.type === type);
     return `<div class="titre-section">${titre}</div>` + (items.length
@@ -419,7 +420,10 @@ function corpsPresets() {
           <span>${esc(p.nom)}</span>${p.actif ? `<span class="etiquette">${ic('coche', 14)}Chargé</span>` : ''}</button>`).join('')
       : `<div class="preset" style="cursor:default;color:var(--t3);font-size:13px">${videTexte}</div>`);
   };
-  return `<div class="presets-corps"><div class="presets-liste"><div class="boutons" style="margin-bottom:20px">
+  return `<div class="presets-corps"><div class="presets-liste">
+    <div class="presets-auto"><button class="btn principal" data-a="testAuto" data-k="pa" ${r && !occupe ? '' : 'disabled'}${occupe ? ' title="Un test ou le jeu est en cours."' : ''}>Trouver les meilleurs réglages</button>
+      <span class="aide">Le launcher essaie les profils prêts sur ton PC et garde le plus beau qui tient 30 fps.</span></div>
+    <div class="boutons" style="margin-bottom:20px">
       <button class="btn second" data-a="enregistrerPreset" data-k="pe" ${r ? '' : 'disabled'}>Enregistrer la config actuelle</button>
       <button class="btn discret" data-a="importerPreset" data-k="pi" ${r ? '' : 'disabled'}>Importer…</button>
     </div>
@@ -516,7 +520,28 @@ function vueRunners() {
 /* ===================== rendu et navigation ===================== */
 const VUES = { accueil: vueAccueil, reglages: vueReglages, tests: () => vueTests(), runners: vueRunners };
 
+/* Image de fond : lue dans le dossier du jeu, dès qu'il est connu. Elle est reprise à chaque rendu
+   (le guide du premier lancement trouve le jeu après le démarrage, sans relancer le launcher). */
+function chargerFond() {
+  const i = S.init;
+  const cle = i && i.fond && i.dossierJeu ? i.dossierJeu : '';
+  const art = $('#fond .art');
+  if (!art || S.fondCle === cle) return;
+  S.fondCle = cle;
+  if (!cle) { art.classList.remove('prete'); art.style.backgroundImage = ''; return; }
+  const url = `${MEDIA}/fond.png?d=${encodeURIComponent(cle)}`;
+  const img = new Image();
+  img.onload = () => {
+    if (S.fondCle !== cle) return;
+    art.style.backgroundImage = `url("${url}")`;
+    art.classList.add('prete');
+  };
+  img.onerror = () => { if (S.fondCle === cle) S.fondCle = null; };   // fichier absent : réessayé au prochain rendu
+  img.src = url;
+}
+
 function rendre(entree = false) {
+  chargerFond();
   const vue = $('#vue');
   const actif = document.activeElement;
   const k = actif && actif.dataset ? actif.dataset.k : null;
@@ -962,6 +987,7 @@ const ACTIONS = {
     S.init = await rpc('launcher.verifier');
     toast(S.init.majLauncher ? `${S.init.marque} ${S.init.majLauncher.version} est disponible.` : 'Le launcher est à jour.', 'ok');
     rendre();
+    if (S.init.majLauncher) proposerMajs((S.init.majs || []).filter(m => m.type === 'launcher'), true);
   }),
   utiliser: el => choisirRunner(el.dataset.id),
   verifierMaj: () => essayer(async () => {
@@ -969,6 +995,7 @@ const ACTIONS = {
     const n = S.init.runners.filter(r => r.maj).length;
     toast(n ? `${plur(n, 'mise à jour disponible', 'mises à jour disponibles')}.` : 'Tout est à jour.', 'ok');
     rendre();
+    proposerMajs((S.init.majs || []).filter(m => m.type === 'runner'), true);
   }),
   retirerRunner: async el => {
     const run = S.init.runners.find(x => x.id === el.dataset.id);
@@ -1021,7 +1048,7 @@ document.addEventListener('input', e => {
 document.addEventListener('change', e => {
   const el = e.target;
   if (el.dataset.a === 'curseur') rendre();
-  else if (el.dataset.a === 'libre') { poserValeur(el.dataset.f, el.dataset.c, el.value.trim() || 'default'); rendre(); }
+  else if (el.dataset.a === 'libre') { poserValeur(el.dataset.f, el.dataset.c, el.value.trim() || (el.dataset.f === 'jeu' ? 'default' : '')); rendre(); }
 });
 
 // Bande du haut : déplacement de la fenêtre si WebView2 ne gère pas app-region.
@@ -1101,16 +1128,9 @@ async function demarrer() {
   S.jeu = S.init.jeu || S.jeu;
   S.session = S.init.derniereSession || null;
   if (S.init.banc) S.tst.banc = S.init.banc.progression ? { enCours: true, ...S.init.banc.progression } : { enCours: true, id: S.init.banc.id, texte: 'Préparation' };
-  if (S.init.fond) {
-    const img = new Image();
-    img.onload = () => {
-      const art = $('#fond .art');
-      art.style.backgroundImage = `url("${MEDIA}/fond.png")`;
-      art.classList.add('prete');
-    };
-    img.src = `${MEDIA}/fond.png`;
-  }
+  chargerFond();
   allerA('accueil');
+  if (typeof proposerMajs === 'function' && S.init.majs && S.init.majs.length) proposerMajs(S.init.majs);
   setInterval(() => { if (S.onglet === 'accueil' && S.jeu.enCours && !$('#couche').firstElementChild) rendre(); }, 30000);
 }
 document.addEventListener('DOMContentLoaded', demarrer);

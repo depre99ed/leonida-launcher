@@ -211,7 +211,7 @@ static class Presets
     static void EcrireFichier(string chemin, string nom, Manifeste m, Dictionary<string, Dictionary<string, string>> contenu)
     {
         var sb = new StringBuilder();
-        sb.Append("; Leonida Launcher : config de réglages\n");
+        sb.Append("; T2 Launcher : config de réglages\n");
         sb.Append("; nom = ").Append(nom.Replace('\n', ' ')).Append('\n');
         sb.Append("; runner = ").Append(m.Nom).Append(' ').Append(m.VersionLue()).Append(" (").Append(m.Id).Append(")\n");
         sb.Append("; date = ").Append(DateTime.Now.ToString("yyyy-MM-dd HH:mm")).Append('\n');

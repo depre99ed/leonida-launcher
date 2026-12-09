@@ -10,8 +10,10 @@
     <RootNamespace>Leonida</RootNamespace>
     <ApplicationHighDpiMode>PerMonitorV2</ApplicationHighDpiMode>
     <SatelliteResourceLanguages>fr</SatelliteResourceLanguages>
-    <Version>1.1.3</Version>
-    <Product>Leonida Launcher</Product>
+    <Version>1.2.0</Version>
+    <!-- Icône de l'exe par défaut (publier.ps1 la remplace par celle de la marque) -->
+    <ApplicationIcon>marque\leonida.ico</ApplicationIcon>
+    <Product>T2 Launcher</Product>
     <EnableDefaultNoneItems>false</EnableDefaultNoneItems>
     <!-- CS0649 : champs remplis par la lecture JSON. MSB3277 : conflit sans effet venu de WebView2.Wpf. -->
     <NoWarn>$(NoWarn);CS0649</NoWarn>
@@ -30,6 +32,8 @@
   <ItemGroup>
     <None Include="ui\**\*" Exclude="ui\dev\**" CopyToOutputDirectory="PreserveNewest" />
     <None Include="fiches\**\*" CopyToOutputDirectory="PreserveNewest" />
+    <!-- icone.ico à côté de l'exe : lue par défaut quand marque.json n'indique pas d'icône -->
+    <None Include="marque\leonida.ico" Link="icone.ico" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
 </Project>

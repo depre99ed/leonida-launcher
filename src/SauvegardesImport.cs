@@ -31,6 +31,7 @@ sealed class ApercuImport
     public string Id;
     public int Sources;
     public bool Stockage;                     // des fichiers de stockage (GA411_…) sont disponibles
+    public bool SansCible;                    // aucun runner de destination pour l'instant (guide du premier lancement) : tout est « nouveau »
     public List<CandidatSauv> Elements = new();
     [JsonIgnore] public string Temp;          // dossier d'extraction d'un .zip, à effacer ensuite
     [JsonIgnore] public string DonneesCible;
@@ -302,9 +303,9 @@ static class ImportSauv
     // ------------------------------------------------------------------ aperçu
     public static ApercuImport Apercu(Manifeste cible, List<SourceSauv> sources)
     {
-        var donneesCible = Sauv.DossierDonnees(cible) ?? throw new InvalidOperationException("Dossier de données du runner introuvable.");
+        var donneesCible = cible == null ? null : Sauv.DossierDonnees(cible) ?? throw new InvalidOperationException("Dossier de données du runner introuvable.");
         var actuel = new Dictionary<string, (VersionJeu v, string emp, DateTime heure)>();
-        foreach (var c in FormatSauv.Conteneurs(donneesCible))
+        foreach (var c in donneesCible == null ? new List<string>() : FormatSauv.Conteneurs(donneesCible))
         {
             try
             {
@@ -331,7 +332,7 @@ static class ImportSauv
                 catch (Exception ex) { Journal.Ecrire(ex, "import : lecture de " + c); }
             }
 
-        var a = new ApercuImport { Id = Guid.NewGuid().ToString("N"), Sources = sources.Count, DonneesCible = donneesCible };
+        var a = new ApercuImport { Id = Guid.NewGuid().ToString("N"), Sources = sources.Count, DonneesCible = donneesCible, SansCible = cible == null };
         int num = 0;
         foreach (var g in tous.GroupBy(x => x.Conteneur))
         {

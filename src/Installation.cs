@@ -15,6 +15,8 @@ sealed class Origine { public string Type, Lien, Depot, Version, Fichier; }
 sealed class Telechargeable
 {
     public string Nom, Url, Version, Depot, Type;
+    public string Corps;      // notes de la release GitHub (texte brut tel que publié)
+    public string Digest;     // somme de contrôle annoncée par GitHub pour ce fichier : « sha256:… »
     public long? Taille;
     public Dictionary<string, string> Entetes = new();
 }
@@ -84,12 +86,13 @@ static class Installation
             j = (await LireJson(r2, ct)).AsArray().FirstOrDefault() ?? throw new InvalidOperationException("Ce dépôt n'a publié aucune version.");
         }
         var version = Json.S(j, "tag_name");
+        var corps = Json.S(j, "body");
         var l = new List<Telechargeable>();
         foreach (var a in j["assets"]?.AsArray() ?? new JsonArray())
         {
             var nom = Json.S(a, "name") ?? "";
             if (!Regex.IsMatch(nom, @"\.(zip|7z|rar|exe)$", RegexOptions.IgnoreCase)) continue;
-            l.Add(new Telechargeable { Nom = nom, Url = Json.S(a, "browser_download_url"), Taille = a?["size"]?.GetValue<long>(), Version = version, Depot = depot, Type = "github" });
+            l.Add(new Telechargeable { Nom = nom, Url = Json.S(a, "browser_download_url"), Taille = a?["size"]?.GetValue<long>(), Version = version, Depot = depot, Type = "github", Corps = corps, Digest = Json.S(a, "digest") });
         }
         if (l.Count == 0) throw new InvalidOperationException($"La version {version} de {depot} ne contient aucun fichier .zip, .7z ou .exe.");
         return Trier(l);
@@ -175,19 +178,34 @@ static class Installation
         if ((r.Content.Headers.ContentType?.MediaType ?? "").StartsWith("text/html"))
             throw new InvalidOperationException("Le site a renvoyé une page web au lieu du fichier (lien expiré ou protégé).");
         long? total = r.Content.Headers.ContentLength ?? t.Taille;
-        await using var src = await r.Content.ReadAsStreamAsync(ct);
-        await using var dst = File.Create(cible);
-        var buf = new byte[1 << 20];
-        long lu = 0;
-        var dernier = DateTime.MinValue;
-        int n;
-        while ((n = await src.ReadAsync(buf, ct)) > 0)
+        using var somme = System.Security.Cryptography.IncrementalHash.CreateHash(System.Security.Cryptography.HashAlgorithmName.SHA256);
+        await using (var src = await r.Content.ReadAsStreamAsync(ct))
+        await using (var dst = File.Create(cible))
         {
-            await dst.WriteAsync(buf.AsMemory(0, n), ct);
-            lu += n;
-            if ((DateTime.Now - dernier).TotalMilliseconds > 250) { dernier = DateTime.Now; progression?.Invoke(lu, total); }
+            var buf = new byte[1 << 20];
+            long lu = 0;
+            var dernier = DateTime.MinValue;
+            int n;
+            while ((n = await src.ReadAsync(buf, ct)) > 0)
+            {
+                await dst.WriteAsync(buf.AsMemory(0, n), ct);
+                somme.AppendData(buf, 0, n);
+                lu += n;
+                if ((DateTime.Now - dernier).TotalMilliseconds > 250) { dernier = DateTime.Now; progression?.Invoke(lu, total); }
+            }
+            progression?.Invoke(lu, total);
         }
-        progression?.Invoke(lu, total);
+        // GitHub annonce la somme SHA-256 de chaque fichier d'une release (« digest ») : elle est vérifiée quand elle existe.
+        var attendu = t.Digest != null && t.Digest.StartsWith("sha256:", StringComparison.OrdinalIgnoreCase) ? t.Digest[7..].Trim() : null;
+        if (attendu != null)
+        {
+            var obtenu = Convert.ToHexString(somme.GetHashAndReset());
+            if (!string.Equals(obtenu, attendu, StringComparison.OrdinalIgnoreCase))
+            {
+                try { File.Delete(cible); } catch { }
+                throw new InvalidDataException("Le fichier téléchargé est corrompu ou modifié (somme SHA-256 différente de celle de GitHub). Rien n'a été installé.");
+            }
+        }
         return cible;
     }
 

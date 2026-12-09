@@ -41,6 +41,36 @@ static class Program
             return;
         }
 
+        // --remplacer-runner <installation> <nouveau> <sortie> : échange des fichiers d'un runner (vérification sur des dossiers factices).
+        int rr = Array.IndexOf(args, "--remplacer-runner");
+        if (rr >= 0 && rr + 3 < args.Length)
+        {
+            string resultat;
+            try { resultat = "remplacés : " + Remplacement.Runner(args[rr + 1], args[rr + 2]); }
+            catch (Exception ex) { resultat = "ERREUR : " + ex.Message; Environment.ExitCode = 1; }
+            File.WriteAllText(args[rr + 3], resultat, Json.Utf8);
+            return;
+        }
+
+        // --versions <sortie> <a> <b> ... : pour chaque paire, « a » est-elle plus récente que « b » ? (vérification de Versions)
+        int vs = Array.IndexOf(args, "--versions");
+        if (vs >= 0 && vs + 1 < args.Length)
+        {
+            var lignes = new List<string>();
+            for (int k = vs + 2; k + 1 < args.Length; k += 2)
+                lignes.Add($"{args[k]} > {args[k + 1]} : {Versions.PlusRecente(Versions.Extraire(args[k]), Versions.Extraire(args[k + 1]))} (extrait : {Versions.Extraire(args[k])})");
+            File.WriteAllLines(args[vs + 1], lignes, Json.Utf8);
+            return;
+        }
+
+        // --script-maj <pid> <app> <racine> <exe> <temp> <garderMarque 0|1> <sortie> : écrit le script de mise à jour du launcher (vérification).
+        int sm = Array.IndexOf(args, "--script-maj");
+        if (sm >= 0 && sm + 7 < args.Length)
+        {
+            File.WriteAllText(args[sm + 7], Remplacement.ScriptLauncher(int.Parse(args[sm + 1]), args[sm + 2], args[sm + 3], args[sm + 4], args[sm + 5], args[sm + 6] == "1", new string[0]), System.Text.Encoding.Default);
+            return;
+        }
+
         // Lancé par une ancienne version sous l'ancien nom d'exe : on passe au nouveau.
         if (Heritage.RelancerSousNouveauNom()) return;
 

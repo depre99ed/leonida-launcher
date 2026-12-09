@@ -86,7 +86,10 @@ sealed partial class Hote
             marque = Marque.Nom,
             version = Version,
             majLauncher = Etat.MajLauncher != null ? new { version = Etat.MajLauncher.Version, nom = Etat.MajLauncher.Nom } : null,
+            majs = Majs.Where(m => m.Auto).Select(VueMaj).ToList(),
             accueilli = Etat.Accueilli,
+            sauvegardesProposees = Etat.ImportSauvegardesPropose,
+            importDiffere = Etat.ImportDiffere?.Count > 0,
             langue = Langue.Code,
             depot = Marque.Depot,
             runnerDefaut = Marque.RunnerDefaut,
@@ -118,41 +121,6 @@ sealed partial class Hote
         c.DefaultRequestHeaders.UserAgent.ParseAdd("Leonida/1.0");
         c.DefaultRequestHeaders.Accept.ParseAdd("application/vnd.github+json");
         return c;
-    }
-
-    static bool PlusRecente(string a, string b)
-    {
-        static int[] P(string s) => s.Split('.').Select(x => int.TryParse(x, out var n) ? n : 0).ToArray();
-        var x = P(a); var y = P(b);
-        for (int i = 0; i < Math.Max(x.Length, y.Length); i++)
-        {
-            int u = i < x.Length ? x[i] : 0, v = i < y.Length ? y[i] : 0;
-            if (u != v) return u > v;
-        }
-        return false;
-    }
-
-    // Prévient seulement : l'installation des mises à jour reste dans l'ancien launcher.
-    public async Task VerifierMaj(bool forcer)
-    {
-        if (!forcer && Etat.MajVerifieLe is DateTime d && (DateTime.Now - d).TotalHours < 6) return;
-        foreach (var r in Runners.Where(x => !string.IsNullOrEmpty(x.Github)).ToList())
-        {
-            try
-            {
-                if (!Regex.IsMatch(r.Github, @"^[\w.-]+/[\w.-]+$")) continue;
-                using var doc = JsonDocument.Parse(await http.GetStringAsync($"https://api.github.com/repos/{r.Github}/releases/latest"));
-                var tag = doc.RootElement.GetProperty("tag_name").GetString() ?? "";
-                var m = Regex.Match(tag, @"\d+(?:\.\d+)+");
-                var installee = r.VersionLue();
-                if (m.Success && installee != null && PlusRecente(m.Value, installee)) Etat.MajDispo[r.Id] = m.Value;
-                else Etat.MajDispo.Remove(r.Id);
-            }
-            catch (Exception ex) { Journal.Ecrire("Vérification de mise à jour " + r.Id + " : " + ex.Message); }
-        }
-        Etat.MajVerifieLe = DateTime.Now;
-        Etat.Sauver();
-        Emettre("runners", Init());
     }
 
     public string CheminAOuvrir(JsonNode p)
@@ -202,6 +170,7 @@ sealed partial class Hote
         Json.Ecrire(Path.Combine(Dossiers.Runners, id + ".json"), m);
         Recharger();
         if (Runners.Count == 1) { Etat.RunnerActif = id; Etat.Sauver(); }
+        AppliquerImportDiffere(Runner(id));
         return Init();
     }
 

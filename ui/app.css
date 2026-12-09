@@ -564,7 +564,7 @@ table.resultats { width: 100%; border-collapse: collapse; font-size: 13px; margi
 .maj-launcher .btn { margin-left: auto; }
 .bienvenue .infos { max-width: 720px; }
 /* Guide du premier lancement : l'image du jeu reste en fond, foncée et floue, pour que le texte se lise. */
-.accueil.bienvenue { align-items: center; padding-top: 56px; }
+.accueil.bienvenue { align-items: safe center; padding-top: 48px; overflow-y: auto; scrollbar-width: thin; }
 body[data-bienvenue] #fond .art { filter: blur(18px) brightness(.38) saturate(.9); transform: scale(1.06); }
 body[data-bienvenue] #fond::after { display: none; }
 .bienvenue .titre-jeu { font-size: 36px; }
@@ -829,3 +829,21 @@ kbd {
 .f9-item.off .case-a-cocher { color: var(--t3) !important; }
 .f9-ordre { display: inline-flex; gap: 2px; }
 .f9-sep { height: 12px; }
+
+/* ---------- mise à jour disponible (installation.js) : aucune couleur nouvelle, le bouton principal porte l'accent ---------- */
+.maj-tete { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; margin-top: 16px; }
+.maj-tete strong { font-size: 16px; font-weight: 600; }
+.maj-tete .num { color: var(--t2); font-size: 13px; white-space: nowrap; }
+.maj-tete + .titre-section { margin-top: 4px; }
+.notes-maj { margin: 8px 0 0; padding: 0; list-style: none; max-height: 220px; overflow-y: auto; display: grid; gap: 8px; font-size: 13px; color: var(--t2); }
+.notes-maj li { padding-left: 14px; position: relative; }
+.notes-maj li::before { content: ""; position: absolute; left: 0; top: .6em; width: 4px; height: 1px; background: var(--t3); }
+.maj-garde { margin-top: 16px; }
+
+/* Presets : le test automatique en tête de liste */
+.presets-auto { display: grid; gap: 8px; justify-items: start; margin-bottom: 24px; }
+.presets-auto .aide { margin: 0; }
+
+/* Guide : liste des sauvegardes à reprendre, dans l'étape */
+.etape-bienvenue .liste-imp { max-height: 132px; margin-top: 10px; }
+.etape-bienvenue .ligne-imp { padding: 6px 8px; }

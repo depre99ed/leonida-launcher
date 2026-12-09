@@ -83,6 +83,14 @@ window.MAQUETTE_SAUV = (() => {
         return { importees: p.ids.map(id => ({ conteneur: id, titre: id, version: 232 })), echecs: [], stockage: p.stockage ? 3 : 0, sauvegarde: 'donnees\\sauvegardes\\Larp-3fa2c1d9\\_avant-import-20261208-190000' };
       case 'sauvegardes.premierLancement':
         return sauv === 'premier' && !etat.importe ? (etat.importe = true, apercu()) : null;
+      case 'sauvegardes.guide': {
+        // ?bienvenue=jeu : le jeu est trouvé, aucun runner → l'import est différé ; ?sauv=vide : rien à reprendre.
+        await attendre(900);
+        if (sauv === 'vide') return { id: 'a0', sources: 0, stockage: false, elements: [], sansCible: false };
+        return { ...apercu(), sansCible: q.get('bienvenue') === 'jeu' };
+      }
+      case 'sauvegardes.differer': return { applique: false };
+      case 'sauvegardes.guideTermine': return null;
       case 'sauvegardes.oublier':
         return null;
     }

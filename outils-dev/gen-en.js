@@ -302,6 +302,7 @@ D('Choisir le dossier…', 'Choose folder…');
 D('Mettre à jour et redémarrer', 'Update and restart');
 D('Bienvenue', 'Welcome');
 D('Trois étapes, puis tu joues.', 'Three steps, then you play.');
+D('Quatre étapes, puis tu joues.', 'Four steps, then you play.');
 D('Le jeu', 'The game');
 D('Le launcher cherche le dossier qui contient game_scarlett_master.exe sur tes disques. Les fichiers du jeu ne sont pas fournis.', 'The launcher looks for the folder that contains game_scarlett_master.exe on your drives. Game files are not included.');
 D('Chercher ailleurs', 'Search elsewhere');
@@ -873,6 +874,40 @@ D('Code invalide : #RRGGBB (6 chiffres ou lettres de a à f).', 'Invalid code: #
 D('Remettre les valeurs par défaut', 'Restore default values');
 D("Panneau F9 enregistré. Il s'applique au prochain affichage en jeu.", 'F9 panel saved. It applies the next time it is shown in game.');
 D('Le fichier de style est introuvable.', 'The style file was not found.');
+
+// ---- v1.2 : mises à jour automatiques, étape « sauvegardes » du guide, presets (ui/installation.js)
+D("Mise à jour disponible", "Update available");
+D("Nouveautés", "What's new");
+D("Pas de notes pour cette version.", "No notes for this version.");
+D("Passer", "Skip");
+D("Reprends tes sauvegardes", "Pick up your saves");
+D("Import terminé.", "Import finished.");
+D("Vérification et décompression", "Checking and extracting");
+D("Import de tes sauvegardes", "Importing your saves");
+D("Installation", "Installing");
+D("Le launcher a trouvé des sauvegardes d'autres runners sur ce PC. Rien n'est modifié dans leurs dossiers et rien n'est écrasé chez toi.", "The launcher found saves from other runners on this PC. Nothing is changed in their folders and nothing is overwritten on your side.");
+D("Le launcher a trouvé des sauvegardes d'autres runners sur ce PC. Rien n'est modifié dans leurs dossiers et rien n'est écrasé chez toi : elles seront copiées dès que le runner sera installé.", "The launcher found saves from other runners on this PC. Nothing is changed in their folders and nothing is overwritten on your side: they will be copied as soon as the runner is installed.");
+D("Recherche des sauvegardes de tes autres runners…", "Looking for the saves of your other runners…");
+D("Si tu jouais déjà avec un autre runner, ta progression peut être reprise. Trouve d'abord le jeu.", "If you already played with another runner, your progress can be picked up. Find the game first.");
+D("Aucune sauvegarde d'un autre runner trouvée sur ce PC : rien à reprendre.", "No save from another runner found on this PC: nothing to pick up.");
+D("Étape déjà traitée. Tu peux importer d'autres sauvegardes depuis l'onglet Sauvegardes.", "Step already done. You can import other saves from the Saves tab.");
+D("Passé. Tu pourras les importer plus tard depuis l'onglet Sauvegardes.", "Skipped. You can import them later from the Saves tab.");
+D("Elles seront copiées dès que le runner sera installé.", "They will be copied as soon as the runner is installed.");
+D("Le launcher redémarre tout seul. Tes runners, réglages, tests et sauvegardes ne sont pas touchés.", "The launcher restarts by itself. Your runners, settings, tests and saves are not touched.");
+D("Tes sauvegardes, ton cache de shaders et tes réglages sont gardés. L'ancienne version n'est pas gardée.", "Your saves, shader cache and settings are kept. The old version is not kept.");
+D("Un test ou le jeu est en cours.", "A test or the game is running.");
+D("Le launcher essaie les profils prêts sur ton PC et garde le plus beau qui tient 30 fps.", "The launcher tries the ready-made profiles on your PC and keeps the best-looking one that holds 30 fps.");
+D("Runner mis à jour. Tes sauvegardes, ton cache et tes réglages sont gardés.", "Runner updated. Your saves, cache and settings are kept.");
+D("GitHub n'annonce pas de somme de contrôle (SHA-256) pour ce fichier : mise à jour refusée par sécurité.", "GitHub does not publish a checksum (SHA-256) for this file: update refused for safety.");
+D("Le fichier téléchargé est corrompu ou modifié (somme SHA-256 différente de celle de GitHub). Rien n'a été installé.", "The downloaded file is corrupted or modified (SHA-256 differs from GitHub's). Nothing was installed.");
+D("La nouvelle archive ne contient pas le programme du runner : rien n'a été changé.", "The new archive does not contain the runner's program: nothing was changed.");
+D("Ce runner range ses réglages à côté de son dossier de programme : mets-le à jour avec son propre outil.", "This runner keeps its settings next to its program folder: update it with its own tool.");
+M(/^1 sauvegarde importée\.$/, "1 save imported.");
+M(/^(\d+) sauvegardes importées\.$/, "$1 saves imported.");
+M(/^(\d+) sauvegarde n'a pas pu être importée\.$/, "$1 save could not be imported.");
+M(/^(\d+) sauvegardes n'ont pas pu être importées\.$/, "$1 saves could not be imported.");
+M(/^(.+) est à jour \((.+)\)\. Tes sauvegardes, ton cache et tes réglages sont gardés\.$/, "$1 is up to date ($2). Your saves, cache and settings are kept.");
+M(/^La recherche a échoué \((.+)\)\. Tu pourras importer tes sauvegardes plus tard, dans l'onglet Sauvegardes\.$/, "The search failed ($1). You can import your saves later, from the Saves tab.");
 
 const lignesDico = Object.entries(dico).map(([k, v]) => `    ${JSON.stringify(k)}: ${JSON.stringify(v)},`);
 const lignesMotifs = motifs.map(([rx, rep]) => `    [${String(rx)}, ${JSON.stringify(rep)}],`);

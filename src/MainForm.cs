@@ -78,9 +78,8 @@ sealed class MainForm : Form
     {
         try
         {
-            // Icône « VI » détourée (faite à l'installation à partir de l'écran titre du jeu, gardée en local).
-            var vi = Marque.Icone;
-            if (File.Exists(vi)) { Icon = new Icon(vi); return; }
+            // Icône de la marque (marque.json, icone.ico, icone-vi.ico), sinon celle de l'exe.
+            if (Marque.IconeFenetre() is Icon marque) { Icon = marque; return; }
             var d = hote.DossierJeu();
             var png = d == null ? null : Path.Combine(d, "xbs_logo_150.png");
             if (png == null || !File.Exists(png)) return;
@@ -218,8 +217,7 @@ sealed class MainForm : Form
                 {
                     demarre = true;
                     hote.Suivi.Demarrer();
-                    _ = hote.VerifierMaj(false);
-                    _ = hote.VerifierLauncher(false);
+                    _ = hote.RechercherAuLancement();
                     if (dossierCapture != null) _ = Capturer();
                 }
                 return hote.Init();

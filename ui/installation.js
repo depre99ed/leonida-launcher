@@ -174,6 +174,54 @@ function bandeauMajLauncher() {
 }
 
 /* ===================== bienvenue (premier lancement) ===================== */
+S.guide = { sauv: null };   // étape « sauvegardes » du guide : { etat, a, coches, nb }
+
+// Cherche (lecture seule) les sauvegardes des autres runners dès que le jeu est trouvé.
+async function lancerRechercheGuide() {
+  if (S.guide.sauv) return;
+  S.guide.sauv = { etat: 'recherche' };
+  try {
+    const a = await rpc('sauvegardes.guide');
+    S.guide.sauv = a.elements.length ? { etat: 'liste', a, coches: new Set(a.elements.filter(x => x.coche).map(x => x.id)) } : { etat: 'rien' };
+  } catch (e) { S.guide.sauv = { etat: 'erreur', erreur: e.message }; }
+  if (besoinBienvenue()) rendre();
+}
+
+// Texte, boutons et détail de l'étape (arguments de etape() après le titre).
+function texteSauvegardesGuide(jeu, fini, g, classeBouton) {
+  if (!jeu) return ['Si tu jouais déjà avec un autre runner, ta progression peut être reprise. Trouve d\'abord le jeu.', '', ''];
+  if (fini && !g) return ['Étape déjà traitée. Tu peux importer d\'autres sauvegardes depuis l\'onglet Sauvegardes.', '', ''];
+  if (!g || g.etat === 'recherche') return ['Recherche des sauvegardes de tes autres runners…', '', ''];
+  if (g.etat === 'rien' || (!g.a && !g.etat)) return ['Aucune sauvegarde d\'un autre runner trouvée sur ce PC : rien à reprendre.', '', ''];
+  if (g.etat === 'erreur') return [`La recherche a échoué (${esc(g.erreur || '')}). Tu pourras importer tes sauvegardes plus tard, dans l'onglet Sauvegardes.`, '', ''];
+  if (g.etat === 'passe') return ['Passé. Tu pourras les importer plus tard depuis l\'onglet Sauvegardes.', '', ''];
+  if (g.etat === 'fait')
+    return [g.differe ? 'Elles seront copiées dès que le runner sera installé.' : g.nb ? esc(plur(g.nb, 'sauvegarde importée', 'sauvegardes importées')) + '.' : g.nb === 0 ? 'Rien n\'a été importé.' : 'Import terminé.', '', ''];
+  if (g.etat === 'import') return ['Import en cours…', '', ''];
+  // liste
+  const a = g.a;
+  const lignes = a.elements.map(x => `<label class="ligne-imp">
+      <input type="checkbox" data-gimp="${esc(x.id)}" data-k="gimp-${esc(x.id)}" ${g.coches.has(x.id) ? 'checked' : ''}>
+      <span class="txt"><span class="nom">${esc(x.titre)}</span>
+        <span class="sous num">${esc(dateJeu(x.enregistreLe))} · ${esc(tailleSauv(x.taille))} · ${esc(x.sourceLibelle)}</span></span>
+      <span class="etat-imp ${x.etat === 'nouveau' || x.etat === 'plusrecent' ? 'fort' : ''}">${esc(ETATS_IMPORT[x.etat] || x.etat)}</span>
+    </label>`).join('');
+  const n = g.coches.size;
+  return [
+    `Le launcher a trouvé des sauvegardes d'autres runners sur ce PC. Rien n'est modifié dans leurs dossiers et rien n'est écrasé chez toi${a.sansCible ? ' : elles seront copiées dès que le runner sera installé' : ''}.`,
+    `<button class="btn ${classeBouton} petit" data-a="guideImporter" data-k="b-gi" ${n ? '' : 'disabled'}>${n > 1 ? `Importer ${n} sauvegardes` : 'Importer'}</button>
+     <button class="btn discret petit" data-a="guidePasser" data-k="b-gp">Passer</button>`,
+    `<div class="liste-imp">${lignes}</div>`,
+  ];
+}
+document.addEventListener('change', e => {
+  const el = e.target;
+  const g = S.guide.sauv;
+  if (!el.dataset || !el.dataset.gimp || !g || !g.coches) return;
+  if (el.checked) g.coches.add(el.dataset.gimp); else g.coches.delete(el.dataset.gimp);
+  rendre();
+});
+
 function besoinBienvenue() {
   const i = S.init;
   return i && (!i.accueilli || !i.runners.length || !i.dossierJeu) && !S.jeu.enCours && !S.tst.banc;
@@ -187,7 +235,11 @@ function vueBienvenue() {
   const runners = i.runners || [];
   const defaut = i.runnerDefaut;
   const r = ra();
-  const courante = !jeu ? 1 : !runners.length ? 2 : 3;
+  const g = S.guide.sauv;
+  // Étape « sauvegardes » : terminée quand elle a été traitée (ici ou lors d'un lancement précédent) ou qu'il n'y a rien à reprendre.
+  const sauvFini = !!jeu && (i.sauvegardesProposees || (g && ['rien', 'fait', 'passe', 'erreur'].includes(g.etat)));
+  if (jeu && !sauvFini && !g) setTimeout(lancerRechercheGuide, 0);
+  const courante = !jeu ? 1 : !sauvFini ? 2 : !runners.length ? 3 : 4;
   const etape = (n, fait, titre, texte, actions, plus = '') => {
     const etat = fait ? ' faite' : n === courante ? ' courante' : n > courante ? ' a-venir' : '';
     return `<div class="etape-bienvenue${etat}">
@@ -206,24 +258,25 @@ function vueBienvenue() {
     : !jeu ? 'Le programme qui fait tourner le jeu sur PC. Trouve d\'abord le jeu.'
     : defaut ? `Le programme qui fait tourner le jeu sur PC. On conseille ${esc(defaut.nom)}, la plus rapide que nous ayons mesurée :`
     : 'Le programme qui fait tourner le jeu sur PC.';
-  const actionsRunner = runners.length ? '' : `${defaut ? `<button class="btn ${cls(2)} petit" data-a="installerDefaut" data-k="b-id" ${jeu ? '' : 'disabled'}>Installer ${esc(defaut.nom)}</button>` : ''}
-      <button class="btn ${defaut ? 'discret' : cls(2)} petit" data-a="ajouterRunner" data-k="b-ar" ${jeu ? '' : 'disabled'}>${defaut ? 'Un autre runner…' : 'Ajouter un runner…'}</button>`;
+  const actionsRunner = runners.length ? '' : `${defaut ? `<button class="btn ${cls(3)} petit" data-a="installerDefaut" data-k="b-id" ${jeu ? '' : 'disabled'}>Installer ${esc(defaut.nom)}</button>` : ''}
+      <button class="btn ${defaut ? 'discret' : cls(3)} petit" data-a="ajouterRunner" data-k="b-ar" ${jeu ? '' : 'disabled'}>${defaut ? 'Un autre runner…' : 'Ajouter un runner…'}</button>`;
   return `<section class="accueil bienvenue">
     <div class="infos">
       <div class="etat-jeu"><span class="point"></span><span>Bienvenue</span></div>
       <h1 class="titre-jeu">${esc(S.init?.titreJeu || S.init?.marque || '')}</h1>
-      <div class="contexte">Trois étapes, puis tu joues.</div>
+      <div class="contexte">Quatre étapes, puis tu joues.</div>
       <div class="etapes-bienvenue">
         ${etape(1, !!jeu, 'Trouve le jeu', jeu ? esc(jeu) : 'Le launcher cherche le dossier qui contient game_scarlett_master.exe sur tes disques. Les fichiers du jeu ne sont pas fournis.',
           `<button class="btn ${jeu ? 'discret' : 'principal'} petit" data-a="chercherJeu" data-k="b-cj">${jeu ? 'Chercher ailleurs' : 'Rechercher le jeu'}</button>
            <button class="btn discret petit" data-a="parcourirJeu" data-k="b-pj">Choisir le dossier…</button>`,
           typeof detailFichiersJeu === 'function' ? detailFichiersJeu() : '')}
-        ${etape(2, runners.length > 0, 'Installe le runner', texteRunner, actionsRunner, preuve + (!runners.length && typeof blocVerifPCCompact === 'function' ? blocVerifPCCompact() : ''))}
-        ${etape(3, false, 'Règle pour ton PC', 'Un test automatique d\'environ 10 min essaie plusieurs réglages sur ton PC et garde le plus beau qui tient 30 fps.',
-          `<button class="btn ${cls(3)} petit" data-a="testAuto" data-k="b-ta" ${jeu && runners.length ? '' : 'disabled'}>Trouver mes réglages</button>`)}
+        ${etape(2, sauvFini, 'Reprends tes sauvegardes', ...texteSauvegardesGuide(jeu, sauvFini, g, cls(2)))}
+        ${etape(3, runners.length > 0, 'Installe le runner', texteRunner, actionsRunner, preuve + (!runners.length && typeof blocVerifPCCompact === 'function' ? blocVerifPCCompact() : ''))}
+        ${etape(4, false, 'Règle pour ton PC', 'Un test automatique d\'environ 10 min essaie plusieurs réglages sur ton PC et garde le plus beau qui tient 30 fps.',
+          `<button class="btn ${cls(4)} petit" data-a="testAuto" data-k="b-ta" ${jeu && runners.length ? '' : 'disabled'}>Trouver mes réglages</button>`)}
       </div>
     </div>
-    <div class="action"><button class="btn ${courante === 3 ? 'second' : 'discret'}" data-a="terminerBienvenue" data-k="b-fin" ${jeu && runners.length ? '' : 'disabled'}>${courante === 3 ? 'Plus tard, jouer' : 'C\'est bon, jouer'}</button></div>
+    <div class="action"><button class="btn ${courante === 4 ? 'second' : 'discret'}" data-a="terminerBienvenue" data-k="b-fin" ${jeu && runners.length ? '' : 'disabled'}>${courante === 4 ? 'Plus tard, jouer' : 'C\'est bon, jouer'}</button></div>
   </section>`;
 }
 
@@ -250,20 +303,123 @@ Object.assign(ACTIONS, {
     if (i) { S.init = i; toast('Dossier du jeu enregistré.', 'ok'); rendre(); }
   }),
   terminerBienvenue: () => essayer(async () => { S.init = await rpc('accueil.terminer'); rendre(true); }),
+  guideImporter: () => essayer(async () => {
+    const g = S.guide.sauv;
+    if (!g || !g.coches || !g.coches.size) return;
+    const ids = [...g.coches];
+    g.etat = 'import';
+    rendre();
+    try {
+      if (g.a.sansCible) {
+        const d = await rpc('sauvegardes.differer', { apercu: g.a.id, ids });
+        Object.assign(g, { etat: 'fait', differe: !d.applique });
+      } else {
+        const res = await rpc('sauvegardes.importer', { runner: ra().id, apercu: g.a.id, ids, stockage: !!g.a.stockage });
+        await rpc('sauvegardes.guideTermine', {});
+        Object.assign(g, { etat: 'fait', nb: res.importees.length });
+        if (res.echecs.length) toast(`${plur(res.echecs.length, 'sauvegarde n\'a pas pu être importée', 'sauvegardes n\'ont pas pu être importées')}.`, 'err');
+      }
+    } catch (e) { g.etat = 'liste'; toast(e.message, 'err'); }
+    rendre();
+  }),
+  guidePasser: () => essayer(async () => {
+    S.guide.sauv = { etat: 'passe' };
+    await rpc('sauvegardes.guideTermine', { passer: '1' });
+    rpc('sauvegardes.oublier').catch(() => { });
+    rendre();
+  }),
   majRunner: el => essayer(async () => {
     S.ins = { etape: 'recherche', texte: 'Recherche de la dernière version' };
     fenetreProgres();
     try {
       S.init = await rpc('runners.mettreAJour', { id: el.dataset.id });
       oublierCaches();
-      toast('Runner mis à jour. L\'ancienne version est gardée à côté.', 'ok');
+      toast('Runner mis à jour. Tes sauvegardes, ton cache et tes réglages sont gardés.', 'ok');
     } finally { S.ins = null; fermerCouche(); rendre(); }
   }),
-  majLauncher: async () => {
-    const r = await dialogue({
-      titre: 'Mettre à jour le launcher ?', texte: 'Le launcher télécharge la nouvelle version, se ferme et redémarre tout seul. Tes runners, configs, tests et sauvegardes ne sont pas touchés ; l\'ancienne version reste dans « ancienne-version ».',
-      boutons: [{ l: 'Plus tard' }, { l: 'Mettre à jour', cls: 'principal', v: 'ok', defaut: true }],
-    });
-    if (r) essayer(() => rpc('launcher.mettreAJour'));
+  majLauncher: () => {
+    const m = (S.init?.majs || []).find(x => x.type === 'launcher');
+    if (m) proposerMajs([m], true);
   },
 });
+
+/* ===================== mises à jour automatiques (launcher et runners) ===================== */
+S.majVues = new Set();      // mises à jour déjà proposées pendant cette session : « Plus tard » = on redemande au prochain lancement
+S.majEnCours = false;
+
+// Notes d'une release GitHub dans la langue de l'interface. Nos notes écrivent chaque ligne en français puis en anglais
+// (séparées par « · » sur une même ligne, ou sur deux lignes qui se suivent) : on garde la langue demandée.
+function notesPourLangue(corps, langue) {
+  if (!corps) return [];
+  const motsEn = /\b(the|and|with|to|new|fixed|fix|added|adds|for|of|now|is|are|you|your|when|can|setting|settings|default|model|again|by|in|on|from|only|will|it|panel)\b/gi;
+  const motsFr = /\b(le|la|les|et|avec|pour|de|du|des|un|une|ajout|ajouté|ajoute|correction|corrigé|nouveau|nouvelle|dans|est|sont|ton|tes|quand|peut|réglage|réglages|par|en|sur|depuis|seulement|sera)\b|[àâçéèêëîïôûùü]/gi;
+  const nettoyer = s => s.replace(/\[([^\]]+)\]\([^)]*\)/g, '$1').replace(/[*_`]+/g, '').replace(/\s+/g, ' ').trim();
+  const sortie = [];
+  for (let l of String(corps).replace(/\r/g, '').split('\n')) {
+    l = l.trim();
+    if (!l || /^#{1,6}\s/.test(l) || /^[-_*]{3,}$/.test(l)) continue;
+    if (/^\*{0,2}\s*(installer|install)\b/i.test(l)) break;          // à partir des consignes d'installation, ce ne sont plus des nouveautés
+    if (/sha-?256/i.test(l)) continue;
+    l = nettoyer(l.replace(/^[-*•]\s+/, ''));
+    if (!l || /^(nouveautés|what'?s new)\b/i.test(l)) continue;
+    const parties = l.split(' · ');
+    if (parties.length === 2) l = parties[langue === 'en' ? 1 : 0].trim();
+    else {
+      const en = (l.match(motsEn) || []).length, fr = (l.match(motsFr) || []).length;
+      if (en !== fr && (en > fr) !== (langue === 'en')) continue;   // la ligne de l'autre langue
+    }
+    if (l && sortie[sortie.length - 1] !== l) sortie.push(l);
+  }
+  return sortie.slice(0, 14);
+}
+
+// Fenêtre « Mise à jour disponible » : nom, version installée → nouvelle, nouveautés. Résout vrai pour « Mettre à jour ».
+function fenetreMaj(m) {
+  const notes = notesPourLangue(m.notes, Langue.code);
+  const garde = m.type === 'launcher'
+    ? 'Le launcher redémarre tout seul. Tes runners, réglages, tests et sauvegardes ne sont pas touchés.'
+    : 'Tes sauvegardes, ton cache de shaders et tes réglages sont gardés. L\'ancienne version n\'est pas gardée.';
+  return dialogue({
+    titre: 'Mise à jour disponible', large: true,
+    html: `<div class="maj-tete"><strong>${esc(m.nom)}</strong><span class="num">${esc(m.installee || '')} → ${esc(m.nouvelle)}${m.taille ? ` · ${esc(taille(m.taille))}` : ''}</span></div>
+      <div class="titre-section">Nouveautés</div>
+      ${notes.length ? `<ul class="notes-maj">${notes.map(n => `<li>${esc(n)}</li>`).join('')}</ul>` : '<p class="aide">Pas de notes pour cette version.</p>'}
+      <p class="aide maj-garde">${esc(garde)}</p>`,
+    boutons: [{ l: 'Plus tard' }, { l: 'Mettre à jour', cls: 'principal', v: 'ok', defaut: true }],
+  });
+}
+
+function attendreCouche() {
+  return new Promise(ok => {
+    const t = setInterval(() => { if (!$('#couche').firstElementChild) { clearInterval(t); ok(); } }, 600);
+    if (!$('#couche').firstElementChild) { clearInterval(t); ok(); }
+  });
+}
+
+async function lancerMaj(m) {
+  if (m.type === 'runner') return ACTIONS.majRunner({ dataset: { id: m.id } });
+  S.ins = { etape: 'telechargement', texte: 'Préparation' };
+  fenetreProgres();
+  try { await rpc('launcher.mettreAJour'); }
+  catch (e) { S.ins = null; fermerCouche(); toast(e.message, 'err'); }
+}
+
+// Propose les mises à jour trouvées, une fenêtre à la fois (le launcher d'abord). Jamais pendant une partie ou un test.
+async function proposerMajs(liste, forcer = false) {
+  if (S.majEnCours || !liste || !liste.length) return;
+  if (!forcer && (S.jeu.enCours || S.tst.banc)) return;
+  S.majEnCours = true;
+  try {
+    const l = liste.filter(m => m.auto).sort((a, b) => (a.type === 'launcher' ? 0 : 1) - (b.type === 'launcher' ? 0 : 1));
+    for (const m of l) {
+      const cle = `${m.type}:${m.id}:${m.nouvelle}`;
+      if (!forcer && S.majVues.has(cle)) continue;
+      S.majVues.add(cle);
+      await attendreCouche();
+      if (!forcer && (S.jeu.enCours || S.tst.banc)) return;
+      const r = await fenetreMaj(m);
+      if (r) { await lancerMaj(m); if (m.type === 'launcher') return; }
+    }
+  } finally { S.majEnCours = false; }
+}
+sur('majs', liste => proposerMajs(liste));
