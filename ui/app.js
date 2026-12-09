@@ -206,18 +206,22 @@ function controle(fid, s, val, off) {
   const attrs = `data-f="${esc(fid)}" data-c="${esc(s.cle)}"`;
   if (s.min != null && s.max != null) {
     const estDefaut = !/^-?\d+$/.test(val);
-    const n = estDefaut ? Math.round((s.min + s.max) / 2) : Number(val);
+    const n = estDefaut ? (s.defaut != null ? s.defaut : Math.round((s.min + s.max) / 2)) : Number(val);
     const p = ((n - s.min) / (s.max - s.min) * 100).toFixed(1);
     return `<div class="curseur">
       <input type="range" min="${s.min}" max="${s.max}" step="1" value="${n}" class="${estDefaut ? 'defaut' : ''}" style="--p:${p}%"
         data-a="curseur" ${attrs} data-k="c-${esc(k)}" aria-label="${esc(s.nom)}" ${dis}>
-      <span class="valeur num">${estDefaut ? 'Par défaut' : n}</span>
-      <button class="btn discret petit" data-a="valeur" ${attrs} data-v="default" data-k="d-${esc(k)}" ${estDefaut || off ? 'disabled' : ''} aria-label="Revenir au réglage du jeu">${ic('annuler', 14)}</button>
+      <span class="valeur num">${estDefaut ? (s.defaut != null ? `Par défaut (${s.defaut})` : 'Par défaut') : n}</span>
+      <button class="btn discret petit" data-a="valeur" ${attrs} data-v="${fid === 'jeu' ? 'default' : ''}" data-k="d-${esc(k)}" ${estDefaut || off ? 'disabled' : ''} aria-label="Revenir au réglage du jeu">${ic('annuler', 14)}</button>
     </div>`;
   }
   if (s.libre) {
-    return `<input class="champ" type="text" spellcheck="false" style="width:280px" placeholder="${esc(s.placeholder || 'Par défaut')}"
+    const champ = `<input class="champ" type="text" spellcheck="false" style="width:${s.dossier ? 260 : 280}px" placeholder="${esc(s.placeholder || 'Par défaut')}"
       value="${esc(val === 'default' ? '' : val)}" data-a="libre" ${attrs} data-k="t-${esc(k)}" ${dis}>`;
+    if (!s.dossier) return champ;
+    return `<div class="dossier">${champ}
+      <button class="btn second petit" data-a="musiqueChoisir" ${attrs} data-k="mc-${esc(k)}" ${dis}>Choisir le dossier</button>
+      <button class="btn discret petit" data-a="musiqueOuvrir" ${attrs} data-k="mo-${esc(k)}">Ouvrir le dossier</button></div>`;
   }
   const opts = (s.options || []).slice();
   if (!opts.some(o => o.v === val)) opts.push({ v: val, l: val === '' ? 'Vide' : val });
@@ -317,6 +321,36 @@ function corpsAvance(v) {
   return html;
 }
 
+// Un onglet de T2's Daddy : ses sections dans l'ordre du menu F10. Avec une recherche : les réglages trouvés dans tous les onglets.
+function corpsOnglet(v, id) {
+  const o = v.onglets.find(x => x.id === id);
+  if (!o) return vide('Onglet introuvable', 'Choisis un autre onglet.');
+  const refs = sec => sec.reglages.map(ref => S.reg.index.get(`${ref.fichier}|${ref.cle}`)).filter(Boolean);
+  let html = barreRecherche();
+  if (S.reg.recherche.trim()) {
+    const trouve = filtreRecherche();
+    let total = 0;
+    for (const t of v.onglets)
+      for (const sec of t.sections) {
+        if (sec.special) continue;
+        const lignes = refs(sec).filter(x => trouve(x.s));
+        if (!lignes.length) continue;
+        total += lignes.length;
+        html += `<div class="titre-section">${esc(t.nom)} · ${esc(sec.nom)}</div>` + lignes.map(x => ligneReglage(x.f, x.s, v.verrou)).join('');
+      }
+    return html + (total ? '' : vide('Aucun réglage trouvé', 'Essaie un autre mot : ombre, reflet, eau, texture, volume, Spotify…'));
+  }
+  if (id === 'image' || id === 'avance')
+    for (const f of v.fichiers || []) if (f.erreur) html += vide(f.nom, f.erreur);
+  for (const sec of o.sections) {
+    if (sec.special === 'f9') { html += corpsPanneau(true); continue; }
+    const lignes = refs(sec);
+    if (!lignes.length) continue;
+    html += `<div class="titre-section">${esc(sec.nom)}</div>` + lignes.map(x => ligneReglage(x.f, x.s, v.verrou)).join('');
+  }
+  return html;
+}
+
 function ligneDiff(c) {
   return `<div class="ligne"><span>${esc(c.nom)}</span><span class="valeurs num"><span class="avant">${esc(c.avantL || 'Par défaut')}</span>${ic('fleche', 14)}<span>${esc(c.apresL || 'Par défaut')}</span></span></div>`;
 }
@@ -339,11 +373,24 @@ function corpsHistorique() {
   }).join('');
 }
 
+// T2's Daddy : les réglages sont rangés comme dans le menu F10 du runner (onglets et sections de fiches\t2.json) ;
+// ce sont ces onglets qui remplacent Lancement, Avancé et Panneau F9.
+const ongletsT2 = v => (v && v.t2 && v.onglets && v.onglets.length) ? v.onglets : null;
+const surOngletT2 = () => S.reg.sous.startsWith('o:');
+
 function vueReglages() {
   const r = ra();
   const v = S.reg.runner === r?.id ? S.reg.vue : null;
-  if (S.reg.sous === 'f9' && v && !v.t2) S.reg.sous = 'essentiels';   // runner sans panneau F9
-  const sous = [['essentiels', 'Essentiels'], ['lancement', 'Lancement'], ['avance', 'Avancé'], ...(v && v.t2 ? [['f9', 'Panneau F9']] : []), ['presets', 'Presets'], ['historique', 'Historique']];
+  const mem = S.reg.ongletsMem && S.reg.ongletsMem.runner === r?.id ? S.reg.ongletsMem.onglets : null;   // pendant la relecture, garde les onglets déjà connus
+  const onglets = ongletsT2(v) || (v ? null : mem);
+  if (ongletsT2(v)) S.reg.ongletsMem = { runner: r.id, onglets };
+  if (onglets) {
+    if (!['essentiels', 'presets', 'historique'].includes(S.reg.sous) && !onglets.some(o => 'o:' + o.id === S.reg.sous)) S.reg.sous = 'essentiels';
+  } else if (S.reg.sous === 'f9' && v && !v.t2) S.reg.sous = 'essentiels';   // runner sans panneau F9
+  else if (surOngletT2() && v) S.reg.sous = 'essentiels';
+  const sous = onglets
+    ? [['essentiels', 'Essentiels'], ...onglets.map(o => ['o:' + o.id, o.nom]), ['presets', 'Presets'], ['historique', 'Historique']]
+    : [['essentiels', 'Essentiels'], ['lancement', 'Lancement'], ['avance', 'Avancé'], ...(v && v.t2 ? [['f9', 'Panneau F9']] : []), ['presets', 'Presets'], ['historique', 'Historique']];
   const nav = `<div class="sous-nav">${sous.map(([id, l]) =>
     `<button data-a="sousReg" data-s="${id}" data-k="sr-${id}" aria-current="${S.reg.sous === id}">${l}</button>`).join('')}</div>`;
   let corps;
@@ -351,14 +398,15 @@ function vueReglages() {
   else if (S.reg.sous === 'presets') corps = corpsPresets();
   else if (S.reg.sous === 'f9') corps = corpsPanneau();
   else if (!v) corps = `<div class="vide">Lecture des réglages…</div>`;
+  else if (surOngletT2()) corps = corpsOnglet(v, S.reg.sous.slice(2));
   else corps = ({ essentiels: corpsEssentiels, lancement: corpsLancement, avance: corpsAvance, historique: corpsHistorique })[S.reg.sous](v);
   const verrou = v && v.verrou && !['historique', 'presets', 'f9'].includes(S.reg.sous)
     ? `<div class="bandeau">${ic('cadenas')}<span>Le jeu tourne : les réglages sont en lecture seule jusqu'à sa fermeture.</span></div>` : '';
-  const n = S.reg.brouillon.size;
+  const n = S.reg.brouillon.size + (onglets && typeof changementsF9 === 'function' ? changementsF9() : 0);
   const barre = n && !['historique', 'presets', 'f9'].includes(S.reg.sous)
     ? `<div class="barre-appliquer"><span class="compte">${plur(n, 'changement')} non ${n > 1 ? 'appliqués' : 'appliqué'}</span>
         <button class="btn discret" data-a="annulerBrouillon" data-k="ab">Annuler</button>
-        <button class="btn principal" data-a="appliquer" data-k="ap" ${v && v.verrou ? 'disabled' : ''}>Appliquer</button></div>` : '';
+        <button class="btn principal" data-a="appliquer" data-k="ap" ${v && v.verrou || (onglets && S.f9.b && !saisieValideF9()) ? 'disabled' : ''}>Appliquer</button></div>` : '';
   return `<section class="page">
     <div class="page-tete"><h1>Réglages</h1><div class="meta">${esc(nomRunner(r))}${r && r.preset ? ` · preset ${esc(r.preset)}` : ''}</div></div>
     ${r ? barrePresets(r) : ''}
@@ -794,6 +842,14 @@ async function essayer(f) {
   try { return await f(); } catch (e) { toast(e.message, 'err'); return undefined; }
 }
 
+// Lien ou URI de playlist Spotify → « spotify:playlist:ID » (comme src\Musique.cs) ; null si ce n'en est pas un.
+function uriPlaylistSpotify(saisie) {
+  const t = saisie.trim().replace(/^[<"]+|[>"]+$/g, '');
+  const m = /^(?:https?:\/\/)?open\.spotify\.com\/(?:intl-[a-z]{2,3}\/|embed\/)?playlist\/([A-Za-z0-9]{10,40})(?:[\/?#].*)?$/i.exec(t)
+    || /^spotify:playlist:([A-Za-z0-9]{10,40})$/i.exec(t) || /^spotify:user:[^:]+:playlist:([A-Za-z0-9]{10,40})$/i.exec(t);
+  return m ? 'spotify:playlist:' + m[1] : null;
+}
+
 /* ===================== actions ===================== */
 function poserValeur(fid, cle, v) {
   const x = S.reg.index.get(`${fid}|${cle}`);
@@ -838,7 +894,7 @@ const ACTIONS = {
   sousReg: el => {
     S.reg.sous = el.dataset.s;
     if (S.reg.sous === 'historique') { S.reg.histo = null; essayer(rechargerHisto); }
-    if (S.reg.sous === 'f9') essayer(chargerPanneau);
+    if (S.reg.sous === 'f9' || S.reg.sous === 'o:interface') essayer(chargerPanneau);
     if (S.reg.sous === 'presets') essayer(chargerPresets);
     else if (!S.reg.vue && ra()) essayer(rechargerReglages);
     rendre();
@@ -856,13 +912,31 @@ const ACTIONS = {
       if (b) b.focus({ preventScroll: true });
     });
   },
-  annulerBrouillon: () => { S.reg.brouillon.clear(); rendre(); },
+  annulerBrouillon: () => { S.reg.brouillon.clear(); if (ongletsT2(S.reg.vue) && S.f9.d) annulerF9(); rendre(); },
+  musiqueChoisir: el => essayer(async () => {
+    const k = `${el.dataset.f}|${el.dataset.c}`;
+    const x = S.reg.index.get(k);
+    const actuel = S.reg.brouillon.has(k) ? S.reg.brouillon.get(k) : x?.s.valeur;
+    const d = await rpc('musique.choisirDossier', { runner: ra()?.id, dossier: actuel || '' });
+    if (!d) return;
+    poserValeur(el.dataset.f, el.dataset.c, d);
+    rendre();
+  }),
+  musiqueOuvrir: el => essayer(async () => {
+    const k = `${el.dataset.f}|${el.dataset.c}`;
+    const x = S.reg.index.get(k);
+    const actuel = S.reg.brouillon.has(k) ? S.reg.brouillon.get(k) : x?.s.valeur;
+    await rpc('musique.ouvrirDossier', { runner: ra()?.id, dossier: actuel || '' });
+  }),
   appliquer: () => essayer(async () => {
     const r = ra();
     const changements = [...S.reg.brouillon].map(([k, valeur]) => { const [fichier, cle] = k.split('|'); return { fichier, cle, valeur }; });
-    const n = await rpc('reglages.appliquer', { runner: r.id, changements });
+    const f9 = ongletsT2(S.reg.vue) && changementsF9() > 0;   // le panneau F9 se règle dans l'onglet Interface, avec le reste
+    if (f9 && !saisieValideF9()) throw new Error("Le panneau F9 n'est pas valide : un code couleur est faux, ou aucune mesure n'est cochée.");
+    const n = changements.length ? await rpc('reglages.appliquer', { runner: r.id, changements }) : 0;
     S.reg.brouillon.clear();
-    toast(n ? `${plur(n, 'réglage appliqué', 'réglages appliqués')}. Retour possible dans l'historique.` : 'Rien à changer.', 'ok');
+    if (f9) await ecrireF9();
+    toast(n ? `${plur(n, 'réglage appliqué', 'réglages appliqués')}. Retour possible dans l'historique.` : f9 ? 'Panneau F9 enregistré. Il s\'applique au prochain affichage en jeu.' : 'Rien à changer.', 'ok');
     await rechargerReglages();
     await rechargerInit();
     S.pre.liste = null;
@@ -1048,7 +1122,16 @@ document.addEventListener('input', e => {
 document.addEventListener('change', e => {
   const el = e.target;
   if (el.dataset.a === 'curseur') rendre();
-  else if (el.dataset.a === 'libre') { poserValeur(el.dataset.f, el.dataset.c, el.value.trim() || (el.dataset.f === 'jeu' ? 'default' : '')); rendre(); }
+  else if (el.dataset.a === 'libre') {
+    let v = el.value.trim();
+    if (v && el.dataset.c === 'LARP_SPOTIFY_SOURCE') {
+      const uri = uriPlaylistSpotify(v);
+      if (!uri) { toast('Ce n\'est pas un lien de playlist Spotify. Colle un lien du type https://open.spotify.com/playlist/… ou spotify:playlist:…', 'err'); return; }
+      v = uri;
+    }
+    poserValeur(el.dataset.f, el.dataset.c, v || (el.dataset.f === 'jeu' ? 'default' : ''));
+    rendre();
+  }
 });
 
 // Bande du haut : déplacement de la fenêtre si WebView2 ne gère pas app-region.

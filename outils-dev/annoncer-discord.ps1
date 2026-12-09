@@ -14,7 +14,8 @@ param(
     [string]$DepotLauncher = 'depre99ed/leonida-launcher',
     [string]$DepotRunner = 'depre99ed/t2s-daddy',
     [string]$Config = (Join-Path $env:APPDATA 'Leonida\discord-webhooks.json'),
-    [switch]$Essai
+    [switch]$Essai,
+    [switch]$Modifier   # corrige l'annonce déjà postée pour ce tag au lieu d'en poster une nouvelle
 )
 $ErrorActionPreference = 'Stop'
 $depot = if ($Quoi -eq 'launcher') { $DepotLauncher } else { $DepotRunner }
@@ -32,26 +33,29 @@ $lignes = $lignes | Where-Object { $_ -notmatch '^\s*#{1,3}\s' -and $_ -notmatch
 $texte = (($lignes -join "`n") -replace "`n{3,}", "`n`n").Trim()
 if ($texte.Length -gt 3500) { $texte = $texte.Substring(0, $texte.LastIndexOf("`n", 3500)).Trim() + "`n…" }
 
-# 3. Téléchargements : chaque fichier de la release, avec sa taille.
-$liens = foreach ($a in $r.assets) {
-    $mo = [math]::Round($a.size / 1MB, 1).ToString([Globalization.CultureInfo]::InvariantCulture)
-    $nom = $a.name
-    $type = if ($nom -match 'setup\.exe$') { 'Installation · Setup' } elseif ($nom -match 'portable\.zip$') { 'Portable' } elseif ($nom -match 'FULL\.zip$') { 'Archive complète · Full archive' } else { $nom }
-    "[$type]($($a.url)) · $mo Mo"
-}
-$empreintes = foreach ($a in $r.assets) { if ($a.digest) { "$($a.name)`n" + ($a.digest -replace '^sha256:', '').ToUpper() } }
+# Texte court écrit pour Discord, s'il existe : outils-dev\discord\<launcher|runner>-<tag>.md
+# (une dizaine de lignes : ce qui change dans le launcher ou le runner, rien d'autre).
+$court = Join-Path $PSScriptRoot "discord\$Quoi-$($r.tagName).md"
+if (Test-Path $court) { $texte = ([IO.File]::ReadAllText($court, [Text.Encoding]::UTF8) -replace "`r", '').Trim() }
+
+# 3. Ni liens ni empreintes dans le texte (choix de l'utilisateur) : un lien [texte](adresse) garde
+#    son texte, une adresse seule est retirée.
+$texte = [regex]::Replace($texte, '\[([^\]]+)\]\([^)]+\)', '$1')
+$texte = [regex]::Replace($texte, '<?https?://\S+>?', '').Trim()
 
 $miseAJour = if ($Quoi -eq 'launcher') {
-    "Le launcher la propose tout seul au démarrage. Sinon : télécharger l'installation ci-dessus.`nThe launcher offers it on start. Otherwise: download the setup above."
+    "Le launcher la propose tout seul au démarrage.`nThe launcher offers it on start."
 } else {
     "Le launcher la propose tout seul au démarrage ; tes sauvegardes, réglages et cache des shaders sont gardés.`nThe launcher offers it on start; your saves, settings and shader cache are kept."
 }
 
 $champsEmbed = @(
-    @{ name = 'Télécharger · Download'; value = (($liens -join "`n") + "`n[Page de la version · Release page]($($r.url))"); inline = $false },
     @{ name = 'Mettre à jour · Update'; value = $miseAJour; inline = $false }
 )
-if ($empreintes) { $champsEmbed += @{ name = 'SHA-256'; value = ('```' + "`n" + ($empreintes -join "`n") + "`n" + '```'); inline = $false } }
+# Le launcher seul a un lien (le runner s'installe depuis le launcher).
+if ($Quoi -eq 'launcher') {
+    $champsEmbed += @{ name = 'Télécharger · Download'; value = "[T2 Launcher](https://github.com/$depot/releases/latest)"; inline = $false }
+}
 
 $message = [ordered]@{
     username = if ($Quoi -eq 'launcher') { 'Mises à jour du launcher' } else { 'Mises à jour du runner' }
@@ -59,11 +63,10 @@ $message = [ordered]@{
     embeds = @(
         [ordered]@{
             title = $r.name
-            url = $r.url
             description = $texte
             color = 0xFF3D8B
             fields = $champsEmbed
-            footer = @{ text = "$depot · $($r.tagName)" }
+            footer = @{ text = $r.tagName }
             timestamp = $r.publishedAt
         }
     )
@@ -78,5 +81,18 @@ $hooks = Get-Content $Config -Raw -Encoding UTF8 | ConvertFrom-Json
 $url = $hooks.$Quoi
 if ($url -notmatch '^https://(discord|discordapp)\.com/api/webhooks/\d+/[\w-]+$') { throw "Lien de webhook « $Quoi » absent ou invalide dans $Config." }
 $octets = [Text.Encoding]::UTF8.GetBytes($corps)
-Invoke-RestMethod -Method Post -Uri $url -ContentType 'application/json; charset=utf-8' -Body $octets | Out-Null
+# Numéro de chaque message envoyé, pour pouvoir le corriger plus tard (-Modifier) au lieu d'en poster un deuxième.
+$journal = Join-Path (Split-Path $Config) 'discord-messages.json'
+$ids = @{}
+if (Test-Path $journal) { (Get-Content $journal -Raw -Encoding UTF8 | ConvertFrom-Json).PSObject.Properties | ForEach-Object { $ids[$_.Name] = $_.Value } }
+$cle = "$Quoi`:$($r.tagName)"
+if ($Modifier) {
+    if (-not $ids[$cle]) { throw "Aucun message connu pour $cle : rien à modifier." }
+    Invoke-RestMethod -Method Patch -Uri "$url/messages/$($ids[$cle])" -ContentType 'application/json; charset=utf-8' -Body $octets | Out-Null
+    Write-Host "Annonce modifiée dans le salon « $Quoi » : $($r.name)."
+    return
+}
+$rep = Invoke-RestMethod -Method Post -Uri "$url`?wait=true" -ContentType 'application/json; charset=utf-8' -Body $octets
+$ids[$cle] = $rep.id
+[IO.File]::WriteAllText($journal, ($ids | ConvertTo-Json), (New-Object Text.UTF8Encoding($false)))
 Write-Host "Annonce envoyée dans le salon « $Quoi » : $($r.name)."

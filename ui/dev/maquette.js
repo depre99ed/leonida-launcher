@@ -6,7 +6,7 @@ window.MAQUETTE = (() => {
   const ecouteurs = [];
   const emettre = (ev, data) => ecouteurs.forEach(f => f({ ev, data }));
   const lire = n => fetch(`/dev/export/${n}.json`).then(r => { if (!r.ok) throw new Error(n); return r.json(); });
-  let actif = 'larp-optimisee';
+  let actif = q.get('t2') ? 't2s-daddy' : 'larp-optimisee';   // ?t2=1 : le runner « T2's Daddy » de l'export (ui/dev/export/*-t2s-daddy.json)
   let jeuTrouve = null;   // ?bienvenue=vide : devient un dossier quand on clique « Rechercher le jeu »
 
   function demarrerStats() {
@@ -120,7 +120,11 @@ window.MAQUETTE = (() => {
       case 'runner.choisir': actif = p.id; return rpc('init', {});
       case 'langue.choisir': localStorage.setItem('langue', p.langue); return rpc('init', {});
       case 'reglages.lire': {
-        if (q.get('t2')) return vueT2(); const v = await lire('reglages-' + (p.runner || actif)); v.verrou = !!q.get('jeu'); return v; }
+        // ?t2=1 : la vraie réponse du launcher pour T2's Daddy (onglets du menu F10), exportée avec --exporter ; à défaut, la vue simulée.
+        if (q.get('t2')) { try { const v = await lire('reglages-t2s-daddy' + ((q.get('lang') || localStorage.getItem('langue')) === 'en' ? '-en' : '')).catch(() => lire('reglages-t2s-daddy')); v.verrou = !!q.get('jeu'); return v; } catch { return vueT2(); } }
+        const v = await lire('reglages-' + (p.runner || actif)); v.verrou = !!q.get('jeu'); return v; }
+      case 'musique.choisirDossier': return 'D:\\Musique\\Mes titres';
+      case 'musique.ouvrirDossier': return p.dossier || 'D:\\T2sDaddy\\bin\\musique';
       case 'panneau.lire': return panneau();
       case 'panneau.ecrire': {
         const { runner, ...v } = p;

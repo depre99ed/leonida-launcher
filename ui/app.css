@@ -238,6 +238,9 @@ html.nav-clavier .jouer:focus { outline: 3px solid #fff; outline-offset: 4px; }
 .reglage .nom .modifie { width: 6px; height: 6px; border-radius: 50%; background: var(--accent); flex: none; }
 .reglage.verrou .ctrl { opacity: .5; pointer-events: none; }
 .ctrl { display: flex; align-items: center; justify-content: flex-end; gap: 8px; }
+/* Champ de dossier : le chemin, puis « Choisir » et « Ouvrir » dessous. */
+.dossier { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; width: 300px; }
+.dossier .champ { width: 100% !important; }
 
 .bandeau {
   display: flex; align-items: center; gap: 10px; padding: 12px 14px; margin-bottom: 24px;

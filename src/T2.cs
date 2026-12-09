@@ -122,6 +122,36 @@ static class T2
         catch (Exception ex) { Journal.Ecrire(ex, "reprise des réglages de sauvegarde de " + m.Id); }
     }
 
+    // Ancienne radio Spotify (LARP_SPOTIFY…) → clés de la musique (LARP_RADIO_*). Le runner lit encore LARP_SPOTIFY=1 comme
+    // LARP_RADIO_MUSIC=1 ; on convertit pour que l'onglet Musique montre l'état réel, sans écraser une clé déjà présente.
+    // LARP_SPOTIFY_STATION n'existe plus côté runner : retirée. Jeu en cours : reporté au prochain passage.
+    public static void MigrerMusique(Manifeste m)
+    {
+        try
+        {
+            var chemin = FichierLancement(m);
+            if (!File.Exists(chemin)) return;
+            var ini = KvIni.Lire(chemin);
+            string[] anciennes = { "LARP_SPOTIFY", "LARP_SPOTIFY_SHUFFLE", "LARP_SPOTIFY_VOLUME", "LARP_SPOTIFY_STATION" };
+            if (!anciennes.Any(ini.ContainsKey) || Garde.JeuEnCours(new[] { m })) return;
+            bool Absente(string k) => !ini.TryGetValue(k, out var v) || v.Length == 0;
+            bool Oui(string k) => ini.TryGetValue(k, out var v) && (v == "1" || v.Equals("true", StringComparison.OrdinalIgnoreCase) || v.Equals("on", StringComparison.OrdinalIgnoreCase) || v.Equals("yes", StringComparison.OrdinalIgnoreCase));
+            var kv = new List<KeyValuePair<string, string>>();
+            if (Oui("LARP_SPOTIFY"))
+            {
+                if (Absente("LARP_RADIO_MUSIC")) kv.Add(new("LARP_RADIO_MUSIC", "1"));
+                if (Absente("LARP_RADIO_SOURCE")) kv.Add(new("LARP_RADIO_SOURCE", "spotify"));   // l'ancienne radio ne jouait que Spotify
+            }
+            if (Oui("LARP_SPOTIFY_SHUFFLE") && Absente("LARP_RADIO_SHUFFLE")) kv.Add(new("LARP_RADIO_SHUFFLE", "1"));
+            if (ini.TryGetValue("LARP_SPOTIFY_VOLUME", out var vol) && int.TryParse(vol, NumberStyles.Integer, CultureInfo.InvariantCulture, out var n) && Absente("LARP_RADIO_VOLUME"))
+                kv.Add(new("LARP_RADIO_VOLUME", Math.Clamp(n, 0, 100).ToString(CultureInfo.InvariantCulture)));
+            foreach (var k in anciennes) if (ini.ContainsKey(k)) kv.Add(new(k, ""));
+            KvIni.Ecrire(chemin, kv);
+            Journal.Ecrire("Radio Spotify de " + m.Id + " reprise dans la musique : " + string.Join(", ", kv.Select(x => x.Key + (x.Value.Length == 0 ? " retirée" : " = " + x.Value))));
+        }
+        catch (Exception ex) { Journal.Ecrire(ex, "reprise de la radio Spotify de " + m.Id); }
+    }
+
     // Réglages de l'assistant tels que le runner les lira (et comme le menu du jeu les a laissés).
     public static ReglagesSauv LireSauvegardes(Manifeste m)
     {

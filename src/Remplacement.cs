@@ -48,8 +48,9 @@ static class Versions
 static class Remplacement
 {
     // Gardés tels quels dans un runner, même si la nouvelle archive en contient une version d'origine :
-    // sauvegardes et données (data peut être une jonction : jamais parcouru), cache de shaders, réglages.
-    public static readonly string[] GardesRunner = { "data", "cache", "logs", "launcher.ini", "options.ini", "controls.ini", "game-dir.txt" };
+    // sauvegardes et données (data peut être une jonction : jamais parcouru), cache de shaders, réglages,
+    // et la musique du joueur (dossier du mode musique de T2's Daddy).
+    public static readonly string[] GardesRunner = { "data", "cache", "logs", "musique", "launcher.ini", "options.ini", "controls.ini", "game-dir.txt" };
 
     static string[] Noms(string dossier) => Directory.GetFileSystemEntries(dossier).Select(Path.GetFileName).ToArray();
 

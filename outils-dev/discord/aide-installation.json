@@ -1,0 +1,41 @@
+{
+  "username": "Aide à l'installation",
+  "allowed_mentions": { "parse": [] },
+  "embeds": [
+    {
+      "title": "Installer T2 Launcher · Install T2 Launcher",
+      "description": "Le launcher installe et met à jour tout seul le runner **T2's Daddy**. Tu n'as qu'un seul fichier à télécharger.\n\n*The launcher installs and updates the **T2's Daddy** runner by itself. You only download one file.*\n\n**[Télécharger T2 Launcher · Download T2 Launcher](https://github.com/depre99ed/leonida-launcher/releases/latest)**\nPrends le fichier `T2-Launcher-…-setup.exe` · *get the `…-setup.exe` file*",
+      "color": 16727435
+    },
+    {
+      "title": "Avant de commencer · Before you start",
+      "description": "• **Windows 10 ou 11**, 64 bits\n• **Carte graphique NVIDIA** (RTX conseillée)\n• **32 Go de RAM conseillés** (le jeu en utilise environ 12)\n• **Ta propre copie des fichiers du jeu.** Ils ne sont jamais fournis, ni ici ni par le launcher.\n\n• *Windows 10 or 11, 64-bit*\n• *NVIDIA graphics card (RTX recommended)*\n• *32 GB of RAM recommended (the game uses about 12)*\n• *Your own copy of the game files. They are never provided, here or by the launcher.*",
+      "color": 3355443
+    },
+    {
+      "title": "1 · Installer · Install",
+      "description": "Lance le `setup.exe`.\n\nSi Windows affiche **« Windows a protégé votre ordinateur »** : clique sur **Informations complémentaires**, puis **Exécuter quand même**. Le launcher n'est pas signé, c'est normal.\n\nChoisis le dossier (celui proposé convient), garde le raccourci sur le Bureau, puis **Installer**.\n\n*Run the `setup.exe`. If Windows shows \"Windows protected your PC\": click **More info**, then **Run anyway** (the launcher is not signed). Pick a folder (the default is fine), keep the desktop shortcut, then **Install**.*",
+      "color": 3355443
+    },
+    {
+      "title": "2 · Premier lancement · First start",
+      "description": "Un guide te prend par la main, une étape à la fois :\n\n**a.** Il cherche tes fichiers du jeu. S'il ne les trouve pas, montre-lui le dossier avec **Parcourir**.\n**b.** Il installe **T2's Daddy** (environ 130 Mo).\n**c.** Il propose de reprendre tes **sauvegardes** d'autres runners. Rien n'est écrasé. Tu peux passer.\n**d.** Il propose un **test automatique** (environ 15 min) qui choisit les meilleurs réglages pour ton PC. Facultatif.\n\n*A guide walks you through it: it finds your game files (or use **Browse**), installs T2's Daddy, offers to bring over your saves from other runners (nothing is overwritten), and offers an optional ~15 min automatic test that picks the best settings for your PC.*",
+      "color": 3355443
+    },
+    {
+      "title": "3 · Jouer · Play",
+      "description": "Clique sur **JOUER**.\n\nLe **tout premier lancement est long** : le jeu prépare ses shaders pour ta carte, **10 à 30 minutes** une seule fois. Laisse-le finir, il n'est pas bloqué. Les lancements suivants sont rapides.\n\n*Click **PLAY**. The very first start is long: the game prepares its shaders for your card, 10 to 30 minutes, only once. Let it finish, it is not stuck. Later starts are quick.*",
+      "color": 3355443
+    },
+    {
+      "title": "Mises à jour · Updates",
+      "description": "Rien à faire : au démarrage, le launcher te propose les nouvelles versions du **launcher** et de **T2's Daddy**. Tes sauvegardes, tes réglages et ton cache des shaders sont gardés.\n\n*Nothing to do: on start, the launcher offers new versions of the launcher and of T2's Daddy. Your saves, settings and shader cache are kept.*",
+      "color": 3355443
+    },
+    {
+      "title": "Un souci ? · Trouble?",
+      "description": "• **Le jeu n'est pas trouvé** : Parcourir, puis choisis le dossier qui contient les fichiers du jeu.\n• **L'antivirus supprime un fichier** : ajoute le dossier du launcher aux exclusions de Windows Defender.\n• **Le jeu plante** : le launcher affiche un rapport de plantage. Envoie-le dans le salon des bugs.\n\n• *Game not found: Browse, then pick the folder with the game files.*\n• *Antivirus removes a file: add the launcher's folder to Windows Defender's exclusions.*\n• *The game crashes: the launcher shows a crash report. Post it in the bugs channel.*",
+      "color": 3355443
+    }
+  ]
+}

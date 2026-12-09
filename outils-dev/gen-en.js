@@ -909,6 +909,17 @@ M(/^(\d+) sauvegardes n'ont pas pu être importées\.$/, "$1 saves could not be 
 M(/^(.+) est à jour \((.+)\)\. Tes sauvegardes, ton cache et tes réglages sont gardés\.$/, "$1 is up to date ($2). Your saves, cache and settings are kept.");
 M(/^La recherche a échoué \((.+)\)\. Tu pourras importer tes sauvegardes plus tard, dans l'onglet Sauvegardes\.$/, "The search failed ($1). You can import your saves later, from the Saves tab.");
 
+// Onglets de T2's Daddy (réglages rangés comme le menu F10) et musique
+D("Choisir le dossier", "Choose the folder");
+D("Par défaut (70)", "Default (70)");
+D("Panneau de performances", "Performance panel");
+D("Position et taille", "Position and size");
+D("Onglet introuvable", "Tab not found");
+D("Choisis un autre onglet.", "Pick another tab.");
+D("Essaie un autre mot : ombre, reflet, eau, texture, volume, Spotify…", "Try another word: shadow, reflection, water, texture, volume, Spotify…");
+D("Ce n'est pas un lien de playlist Spotify. Colle un lien du type https://open.spotify.com/playlist/… ou spotify:playlist:…", "That is not a Spotify playlist link. Paste a link like https://open.spotify.com/playlist/… or spotify:playlist:…");
+D("Le panneau F9 n'est pas valide : un code couleur est faux, ou aucune mesure n'est cochée.", "The F9 panel is not valid: a colour code is wrong, or no measurement is ticked.");
+
 const lignesDico = Object.entries(dico).map(([k, v]) => `    ${JSON.stringify(k)}: ${JSON.stringify(v)},`);
 const lignesMotifs = motifs.map(([rx, rep]) => `    [${String(rx)}, ${JSON.stringify(rep)}],`);
 const texte = `'use strict';

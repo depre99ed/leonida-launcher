@@ -47,7 +47,7 @@ const changementsF9 = () => {
   if (!d || !b) return 0;
   return ['actif', 'coin', 'x', 'y', 'echelle', 'fond', 'opacite', 'texte'].filter(k => d[k] !== b[k]).length + (d.items.join() !== b.items.join() ? 1 : 0);
 };
-const saisieValideF9 = () => Object.values(S.f9.saisie).every(v => v !== false);
+const saisieValideF9 = () => Object.values(S.f9.saisie).every(v => v !== false) && (!S.f9.b || S.f9.b.items.length > 0);
 
 async function chargerPanneau() {
   const r = ra();
@@ -61,7 +61,7 @@ async function chargerPanneau() {
     S.f9.erreur = null;
     if (!inchange || !S.f9.b) { S.f9.b = d.dispo ? vueDepuis(d) : null; S.f9.saisie = {}; }
   } catch (e) { S.f9.erreur = e.message; }
-  if (S.onglet === 'reglages' && S.reg.sous === 'f9') rendre();
+  if (S.onglet === 'reglages' && (S.reg.sous === 'f9' || S.reg.sous === 'o:interface')) rendre();
 }
 
 /* ===================== aperçu ===================== */
@@ -149,7 +149,9 @@ function listeItemsF9(b) {
     ${choisis.length ? '' : '<div class="erreur-champ">Choisis au moins une mesure.</div>'}`;
 }
 
-function corpsPanneau() {
+// integre : le bloc dans l'onglet Interface de T2's Daddy (sections « Panneau de performances », « Position et taille »,
+// « Panneau F9 » ; la barre Appliquer et le bandeau « jeu en cours » sont ceux de la page).
+function corpsPanneau(integre) {
   const F = S.f9;
   if (F.erreur) return vide('Lecture impossible', F.erreur);
   if (!F.d || F.runner !== ra()?.id) { if (ra() && !F.enCours) { F.enCours = true; setTimeout(() => chargerPanneau().finally(() => { F.enCours = false; }), 0); } return `<div class="vide">Lecture du panneau…</div>`; }
@@ -158,9 +160,9 @@ function corpsPanneau() {
   const b = F.b;
   const off = d.verrou ? 'disabled' : '';
   const note = d.existe ? '' : `<div class="bandeau">${ic('fichier')}<span>Le fichier de style n'existe pas encore : il sera créé à ta première modification.</span></div>`;
-  const verrou = d.verrou ? `<div class="bandeau">${ic('cadenas')}<span>Le jeu tourne : le panneau est en lecture seule jusqu'à sa fermeture.</span></div>` : '';
+  const verrou = d.verrou && !integre ? `<div class="bandeau">${ic('cadenas')}<span>Le jeu tourne : le panneau est en lecture seule jusqu'à sa fermeture.</span></div>` : '';
   const n = changementsF9();
-  const barre = n ? `<div class="barre-appliquer"><span class="compte">${plur(n, 'changement')} non ${n > 1 ? 'appliqués' : 'appliqué'}</span>
+  const barre = n && !integre ? `<div class="barre-appliquer"><span class="compte">${plur(n, 'changement')} non ${n > 1 ? 'appliqués' : 'appliqué'}</span>
       <button class="btn discret" data-a="f9annuler" data-k="f9-ann">Annuler</button>
       <button class="btn principal" data-a="f9appliquer" data-k="f9-app" ${d.verrou || !saisieValideF9() || !b.items.length ? 'disabled' : ''}>Appliquer</button></div>` : '';
   const interrupteur = `<div class="segments" role="group" aria-label="Panneau F9">${[[false, 'Éteint'], [true, 'Allumé']].map(([v, l]) =>
@@ -172,16 +174,17 @@ function corpsPanneau() {
       <span class="valeur num" data-f9="echelle">${b.echelle} %</span></div>`;
   const opacite = `<div class="curseur"><input type="range" min="0" max="100" step="5" value="${b.opacite}" style="--p:${b.opacite}%" data-a="f9opacite" data-k="f9-op" aria-label="Opacité du fond" ${off} ${b.fond === 'none' ? 'disabled' : ''}>
       <span class="valeur num" data-f9="opacite">${b.opacite} %</span></div>`;
+  const position = `${blocF9('Position', 'Où le bandeau se place sur l\'écran.', ancres)}
+    ${ligneSimpleF9('Décalage', 'Pour l\'éloigner du bord, en pixels à 1080p. Positif : vers la droite et vers le bas.', `<div class="nombres">${nombre('x', b.x, 'Horizontal')}${nombre('y', b.y, 'Vertical')}</div>`)}
+    ${ligneSimpleF9('Taille', 'De 50 % à 200 %, par pas de 10.', taille)}`;
+  const enJeu = ligneSimpleF9('Panneau en jeu', 'Le bandeau de mesures que la touche F9 ouvre ou ferme en jeu.', interrupteur);
   return `${verrou}${note}${apercuF9(b)}
     <div class="f9-corps ${d.verrou ? 'verrou' : ''}">
-    <div class="titre-section">Affichage</div>
-    ${ligneSimpleF9('Panneau en jeu', 'Le bandeau de mesures que la touche F9 ouvre ou ferme en jeu.', interrupteur)}
-    ${blocF9('Position', 'Où le bandeau se place sur l\'écran.', ancres)}
-    ${ligneSimpleF9('Décalage', 'Pour l\'éloigner du bord, en pixels à 1080p. Positif : vers la droite et vers le bas.', `<div class="nombres">${nombre('x', b.x, 'Horizontal')}${nombre('y', b.y, 'Vertical')}</div>`)}
-    ${ligneSimpleF9('Taille', 'De 50 % à 200 %, par pas de 10.', taille)}
-    <div class="titre-section">Mesures affichées</div>
+    ${integre
+      ? `<div class="titre-section">Panneau de performances</div>${enJeu}<div class="titre-section">Position et taille</div>${position}<div class="titre-section">Panneau F9</div>`
+      : `<div class="titre-section">Affichage</div>${enJeu}${position}<div class="titre-section">Mesures affichées</div>`}
     ${blocF9('Mesures et ordre', 'Coche ce que tu veux voir ; les flèches changent l\'ordre, de gauche à droite.', listeItemsF9(b))}
-    <div class="titre-section">Couleurs</div>
+    ${integre ? '' : '<div class="titre-section">Couleurs</div>'}
     ${blocF9('Fond', 'Une couleur de la palette, un code libre, ou aucun fond.', pastillesCouleurF9('fond', b.fond, true))}
     ${ligneSimpleF9('Opacité du fond', b.fond === 'none' ? 'Sans effet : le fond est sur Aucun.' : 'De 0 % (transparent) à 100 %.', opacite)}
     ${blocF9('Texte', 'La couleur des chiffres et des libellés.', pastillesCouleurF9('texte', b.texte, false))}
@@ -190,6 +193,12 @@ function corpsPanneau() {
 }
 
 /* ===================== actions ===================== */
+function annulerF9() { S.f9.b = vueDepuis(S.f9.d); S.f9.saisie = {}; S.f9.saisieTexte = {}; }
+async function ecrireF9() {
+  S.f9.d = await rpc('panneau.ecrire', { runner: ra().id, ...S.f9.b });
+  S.f9.b = vueDepuis(S.f9.d);
+  S.f9.saisie = {}; S.f9.saisieTexte = {};
+}
 function poserF9(champ, v) {
   S.f9.b[champ] = v;
 }
@@ -202,14 +211,10 @@ Object.assign(ACTIONS, {
   f9monter: el => { const l = S.f9.b.items, i = l.indexOf(el.dataset.id); if (i > 0) { [l[i - 1], l[i]] = [l[i], l[i - 1]]; rendre(); } },
   f9descendre: el => { const l = S.f9.b.items, i = l.indexOf(el.dataset.id); if (i >= 0 && i < l.length - 1) { [l[i + 1], l[i]] = [l[i], l[i + 1]]; rendre(); } },
   f9defaut: () => { S.f9.b = { ...F9_DEFAUT, items: [...F9_DEFAUT.items] }; S.f9.saisie = {}; S.f9.saisieTexte = {}; rendre(); },
-  f9annuler: () => { S.f9.b = vueDepuis(S.f9.d); S.f9.saisie = {}; S.f9.saisieTexte = {}; rendre(); },
+  f9annuler: () => { annulerF9(); rendre(); },
   f9appliquer: () => essayer(async () => {
-    const r = ra();
-    const b = S.f9.b;
-    S.f9.d = await rpc('panneau.ecrire', { runner: r.id, ...b });
-    S.f9.b = vueDepuis(S.f9.d);
-    S.f9.saisie = {}; S.f9.saisieTexte = {};
-    toast('Panneau F9 enregistré. Il s\'applique au prochain affichage en jeu.', 'ok');
+    await ecrireF9();
+    toast("Panneau F9 enregistré. Il s'applique au prochain affichage en jeu.", 'ok');
     rendre();
   }),
 });
@@ -237,7 +242,7 @@ document.addEventListener('input', e => {
     S.f9.saisieTexte = { ...S.f9.saisieTexte, [c]: el.value };
     if (RX_HEX.test(t)) { S.f9.b[c] = t.toLowerCase(); delete S.f9.saisie[c]; rendre(); }
     else if (t === '' || t === '#') { delete S.f9.saisie[c]; el.classList.remove('invalide'); }
-    else { S.f9.saisie[c] = false; el.classList.add('invalide'); const bt = $('[data-a="f9appliquer"]'); if (bt) bt.disabled = true; }
+    else { S.f9.saisie[c] = false; el.classList.add('invalide'); const bt = $('[data-a="f9appliquer"]') || $('[data-a="appliquer"]'); if (bt) bt.disabled = true; }
   }
 });
 

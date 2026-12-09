@@ -34,6 +34,7 @@ sealed partial class Hote
             case "launcher.mettreAJour": await MettreAJourLauncher(); return null;
         }
         if (m.StartsWith("sauvegardes.", StringComparison.Ordinal)) return await ExecuterSauvegardes(m, p);
+        if (m.StartsWith("musique.", StringComparison.Ordinal)) return ExecuterMusique(m, p);
         return Executer(m, p);
     }
 
