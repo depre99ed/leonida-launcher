@@ -56,13 +56,16 @@ $zip = Join-Path $dist "$fichier-$version-portable.zip"
 # Chaque fichier est ajouté sous un nom en « / », comme le veut le format zip.
 Add-Type -AssemblyName System.IO.Compression, System.IO.Compression.FileSystem
 $base = (Resolve-Path $app).Path.TrimEnd('\') + '\'
-$archive = [IO.Compression.ZipFile]::Open($zip, [IO.Compression.ZipArchiveMode]::Create)
+$NomLauncher = $Nom
+$archive =[IO.Compression.ZipFile]::Open($zip, [IO.Compression.ZipArchiveMode]::Create)
 try {
     Get-ChildItem $app -Recurse -File | ForEach-Object {
-        $nom = $_.FullName.Substring($base.Length).Replace('\', '/')
-        $null = [IO.Compression.ZipFileExtensions]::CreateEntryFromFile($archive, $_.FullName, $nom, [IO.Compression.CompressionLevel]::Optimal)
+        # Pas « $nom » : PowerShell ignore la casse, il écraserait $Nom (nom du launcher).
+        $entree = $_.FullName.Substring($base.Length).Replace('\', '/')
+        $null = [IO.Compression.ZipFileExtensions]::CreateEntryFromFile($archive, $_.FullName, $entree, [IO.Compression.CompressionLevel]::Optimal)
     }
 } finally { $archive.Dispose() }
+if ($Nom -ne $NomLauncher) { throw "Le nom du launcher a été écrasé pendant l'archive ($Nom)." }
 
 Write-Host "4/4 Installateur…"
 $csc = Join-Path $env:WINDIR 'Microsoft.NET\Framework64\v4.0.30319\csc.exe'
