@@ -339,15 +339,21 @@ static class Diagnostic
         int mb = c.VramMo is int v && v <= 8704 ? 1024 : 2048;
 
         CauseDiag x;
-        if (nvidia && (tas == null || tas < 1024))
+        // Seuil : 1024 Mo pour les cartes de 8 Go ou moins, 2048 Mo au-delà (docs §2A). Une valeur posée
+        // mais sous ce seuil (1024 sur une carte de 12 Go) est aussi proposée à la hausse.
+        if (nvidia && (tas == null || tas < mb))
         {
             x = Cause("gpu-retire-heap", score + 3, "doc", "docs/troubleshooting-and-crashes.md §2A ; apps/larp/src/advisor.rs ; ticket larpcity/larp#3281",
                 "La carte NVIDIA a décroché : mémoire de shaders trop petite", "The NVIDIA card stopped responding: shader memory too small",
-                tas == 0
-                    ? "Le jeu a perdu la carte graphique (DXGI_ERROR_DEVICE_REMOVED). Sur NVIDIA, la cause la plus fréquente est la réserve de shaders du pilote, laissée à 512 Mo par défaut : elle se remplit quand le jeu charge des milliers de pipelines juste après l'écran de chargement. Ici elle est bien à la valeur par défaut."
+                tas > 0
+                    ? $"Le jeu a perdu la carte graphique (DXGI_ERROR_DEVICE_REMOVED). La réserve de shaders du pilote NVIDIA est réglée à {tas} Mo, moins que les {mb} Mo conseillés pour une carte de cette taille : elle peut encore se remplir quand le jeu charge des milliers de pipelines."
+                    : tas == 0
+                    ? "Le jeu a perdu la carte graphique (DXGI_ERROR_DEVICE_REMOVED). Sur NVIDIA, la cause la plus fréquente est la réserve de shaders du pilote, laissée à 512 Mo par défaut : elle se remplit quand le jeu charge des milliers de pipelines juste après l'écran de chargement. Ici elle est bien à la valeur par défaut (une mise à jour du pilote remet ce réglage à zéro)."
                     : "Le jeu a perdu la carte graphique (DXGI_ERROR_DEVICE_REMOVED). Sur NVIDIA, la cause la plus fréquente est la réserve de shaders du pilote, laissée à 512 Mo par défaut. Le launcher n'a pas pu lire son réglage actuel : il est probablement encore à la valeur par défaut.",
-                tas == 0
-                    ? "The game lost the graphics card (DXGI_ERROR_DEVICE_REMOVED). On NVIDIA the most common cause is the driver's shader heap, left at 512 MB by default: it fills up when the game loads thousands of pipelines right after the loading screen. Here it is indeed at the default value."
+                tas > 0
+                    ? $"The game lost the graphics card (DXGI_ERROR_DEVICE_REMOVED). The NVIDIA driver's shader heap is set to {tas} MB, below the {mb} MB advised for a card this size: it can still fill up when the game loads thousands of pipelines."
+                    : tas == 0
+                    ? "The game lost the graphics card (DXGI_ERROR_DEVICE_REMOVED). On NVIDIA the most common cause is the driver's shader heap, left at 512 MB by default: it fills up when the game loads thousands of pipelines right after the loading screen. Here it is indeed at the default value (a driver update resets this setting)."
                     : "The game lost the graphics card (DXGI_ERROR_DEVICE_REMOVED). On NVIDIA the most common cause is the driver's shader heap, left at 512 MB by default. The launcher could not read its current setting: it is probably still at the default.",
                 $"Une seule fois, applique {mb} Mo (bouton ci-dessous, il demande les droits administrateur), puis relance le jeu. Vérifie aussi que Resizable BAR (BIOS) et la planification GPU accélérée par le matériel (Windows) sont activés.",
                 $"Apply {mb} MB once (button below, it asks for administrator rights), then start the game again. Also check that Resizable BAR (BIOS) and Hardware-accelerated GPU scheduling (Windows) are on.",

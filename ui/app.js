@@ -651,7 +651,10 @@ function oublierCaches() {
 
 /* ===================== menus, dialogues, toasts ===================== */
 let surFermeture = null;
+// Retire les écouteurs d'un menu ouvert (clic dehors, défilement, fenêtre).
+let finMenu = null;
 function fermerCouche(valeur = null) {
+  if (finMenu) { const f = finMenu; finMenu = null; f(); }
   const c = $('#couche');
   if (!c.firstElementChild) return;
   const retourFocus = c.dataset.retour;
@@ -687,6 +690,37 @@ function ouvrirMenu(ancre, items, choix) {
   });
   const cible = $$('button[data-i]', menu).find(b => items[+b.dataset.i].coche) || $('button[data-i]:not([disabled])', menu);
   if (cible) cible.focus({ preventScroll: true });
+
+  // Fermeture : clic hors du menu, nouveau clic sur le bouton qui l'a ouvert
+  // (bascule), défilement de la page, fenêtre redimensionnée ou quittée.
+  const k = ancre.dataset.k || '';
+  const surAncre = t => ancre.contains(t) || (k && t.closest && t.closest(`[data-k="${CSS.escape(k)}"]`));
+  ancre.setAttribute('aria-expanded', 'true');
+  const dehors = e => {
+    if (menu.contains(e.target)) return;
+    const bascule = surAncre(e.target);
+    fermerCouche();
+    if (bascule) {
+      // Le clic qui suit ce mousedown rouvrirait le menu : on l'avale.
+      const avale = ev => { ev.stopPropagation(); ev.preventDefault(); };
+      document.addEventListener('click', avale, { capture: true, once: true });
+      setTimeout(() => document.removeEventListener('click', avale, true), 500);
+    }
+  };
+  const defile = e => { if (!menu.contains(e.target)) fermerCouche(); };
+  const quitte = () => fermerCouche();
+  document.addEventListener('mousedown', dehors, true);
+  document.addEventListener('scroll', defile, true);
+  addEventListener('resize', quitte);
+  addEventListener('blur', quitte);
+  finMenu = () => {
+    document.removeEventListener('mousedown', dehors, true);
+    document.removeEventListener('scroll', defile, true);
+    removeEventListener('resize', quitte);
+    removeEventListener('blur', quitte);
+    const a = (k && document.querySelector(`[data-k="${CSS.escape(k)}"]`)) || ancre;
+    a.setAttribute('aria-expanded', 'false');
+  };
 }
 
 function dialogue({ titre, texte = '', html = '', boutons, large = false }) {

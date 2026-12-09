@@ -565,9 +565,11 @@ static class VerifPC
         {
             build = "NVIDIA";
             texteBuild = Langue.T("Build NVIDIA (l'archive sans « amd » dans son nom).", "NVIDIA build (the archive without \"amd\" in its name).");
-            notes.Add(vramGo >= 11.5
-                ? Langue.T("Premier lancement : exécute « larp.exe nv-profile --mb 2048 » une fois (PowerShell administrateur) pour agrandir le tas de shaders.", "First launch: run \"larp.exe nv-profile --mb 2048\" once (administrator PowerShell) to enlarge the shader heap.")
-                : Langue.T("Premier lancement : exécute « larp.exe nv-profile --mb 1024 » une fois (PowerShell administrateur) pour agrandir le tas de shaders.", "First launch: run \"larp.exe nv-profile --mb 1024\" once (administrator PowerShell) to enlarge the shader heap."));
+            // Même seuil que le diagnostic : 2048 Mo au-delà de 8,5 Go de mémoire vidéo, 1024 Mo sinon.
+            int mbConseil = vramGo > 8.5 ? 2048 : 1024;
+            notes.Add(Langue.T(
+                $"Exécute une fois « T2sDaddy.exe nv-profile --mb {mbConseil} » (ou larp.exe selon le runner) dans PowerShell administrateur, ou le bouton du diagnostic, pour agrandir la réserve de shaders. À refaire après chaque mise à jour du pilote NVIDIA, qui la remet à 512 Mo.",
+                $"Run \"T2sDaddy.exe nv-profile --mb {mbConseil}\" once (or larp.exe depending on the runner) in an administrator PowerShell, or use the diagnosis button, to enlarge the shader heap. Do it again after each NVIDIA driver update, which resets it to 512 MB."));
         }
         else if (carte.IdVendeur is 0x1002 or 0x1022)
         {

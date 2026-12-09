@@ -175,11 +175,14 @@ static class Setup
                 using (var a = ZipFile.OpenRead(zip))
                     foreach (var e in a.Entries)
                     {
-                        var chemin = Path.GetFullPath(Path.Combine(d, e.FullName));
+                        // Compress-Archive de PowerShell 5.1 écrit les chemins avec « \ » :
+                        // « runtimes\win-x64\ » est un dossier, pas un fichier.
+                        var nom = e.FullName.Replace('\\', '/');
+                        var chemin = Path.GetFullPath(Path.Combine(d, nom.Replace('/', Path.DirectorySeparatorChar)));
                         if (!chemin.StartsWith(Path.GetFullPath(d), StringComparison.OrdinalIgnoreCase)) continue;
-                        if (e.FullName.EndsWith("/")) { Directory.CreateDirectory(chemin); continue; }
+                        if (nom.EndsWith("/")) { Directory.CreateDirectory(chemin); continue; }
                         // Les données du joueur ne sont jamais remplacées par une réinstallation.
-                        if (e.FullName.StartsWith("donnees/", StringComparison.OrdinalIgnoreCase) && File.Exists(chemin)) continue;
+                        if (nom.StartsWith("donnees/", StringComparison.OrdinalIgnoreCase) && File.Exists(chemin)) continue;
                         Directory.CreateDirectory(Path.GetDirectoryName(chemin));
                         e.ExtractToFile(chemin, true);
                     }

@@ -10,7 +10,7 @@
     <RootNamespace>Leonida</RootNamespace>
     <ApplicationHighDpiMode>PerMonitorV2</ApplicationHighDpiMode>
     <SatelliteResourceLanguages>fr</SatelliteResourceLanguages>
-    <Version>1.1.1</Version>
+    <Version>1.1.2</Version>
     <Product>Leonida Launcher</Product>
     <EnableDefaultNoneItems>false</EnableDefaultNoneItems>
     <!-- CS0649 : champs remplis par la lecture JSON. MSB3277 : conflit sans effet venu de WebView2.Wpf. -->
