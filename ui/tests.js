@@ -245,7 +245,8 @@ function vueResultat() {
   const t = S.tst.res;
   const tete = `<div class="page-tete"><div class="titre-retour"><button class="btn discret petit" data-a="testsListe" data-k="tl">${ic('retour', 14)}Tests</button><h1>${esc(t ? t.nom : 'Résultat')}</h1></div>
     ${t ? `<div class="boutons">
-      ${t.recap ? `<button class="btn second petit" data-a="copierRecap" data-k="cr">Copier l'image récap</button>` : ''}
+      ${t.recap ? `<button class="btn second petit" data-a="copierRecap" data-quel="court" data-k="cr">Copier l'image récap</button>
+        <button class="btn second petit" data-a="copierRecap" data-quel="complet" data-k="crc">Copier le récap complet</button>` : ''}
       <button class="btn discret petit" data-a="ouvrir" data-quoi="test:${esc(t.id)}" data-k="od">Ouvrir le dossier</button>
       ${t.etat !== 'encours' ? `<button class="btn discret petit" data-a="supprimerTest" data-k="st">Supprimer</button>` : ''}
     </div>` : ''}</div>`;
@@ -547,7 +548,11 @@ Object.assign(ACTIONS, {
     const v = c.firstElementChild;
     v.addEventListener('click', () => { v.dataset.reel = v.dataset.reel === '1' ? '0' : '1'; });
   },
-  copierRecap: () => essayer(async () => { await rpc('tests.copierRecap', { id: S.tst.res.id }); toast('Image récap copiée : colle-la dans Discord ou Reddit.', 'ok'); }),
+  copierRecap: el => essayer(async () => {
+    const complet = el.dataset.quel === 'complet';
+    await rpc('tests.copierRecap', { id: S.tst.res.id, quel: complet ? 'complet' : 'court' });
+    toast(complet ? 'Récap complet copié : colle-le dans Discord ou Reddit.' : 'Image récap copiée : colle-la dans Discord ou Reddit.', 'ok');
+  }),
   supprimerTest: async () => {
     const t = S.tst.res;
     const r = await dialogue({

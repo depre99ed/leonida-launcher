@@ -237,7 +237,11 @@ sealed class MainForm : Form
             case "presets.importer": return Importer(p);
             case "tests.copierRecap":
             {
-                var chemin = Path.Combine(Banc.CheminTest(Json.S(p, "id")), "recap.png");
+                var id = Json.S(p, "id");
+                var dossierTest = Banc.CheminTest(id);
+                var chemin = Path.Combine(dossierTest, Json.S(p, "quel") == "complet" ? "recap-complet.png" : "recap.png");
+                // Test d'une version d'avant les deux images (en anglais) : on les refait depuis ses mesures.
+                if (!File.Exists(Path.Combine(dossierTest, "recap-complet.png"))) Recap.Fabriquer(Banc.Lire(id), dossierTest);
                 using var img = Image.FromFile(chemin);
                 Clipboard.SetImage(img);
                 return null;

@@ -5,12 +5,18 @@ namespace Leonida;
 // Touches envoyées au jeu pendant un test. LARP lit le clavier comme une manette de secours
 // (LARP_CONTROLS=pad) : W/A/S/D = stick gauche, I/J/K/L = stick droit, Entrée = A.
 // Une touche n'est jamais enfoncée si la fenêtre au premier plan n'est pas celle du jeu :
-// rien ne part vers une autre application.
+// rien ne part vers une autre application. Si le jeu n'est plus devant (long chargement,
+// clic ailleurs), sa fenêtre est d'abord ramenée au premier plan (Ramener).
 sealed class Clavier : IDisposable
 {
     public const ushort Entree = 0x0D, W = 0x57, L = 0x4C, J = 0x4A;
+    const ushort Alt = 0x12;
 
     [DllImport("user32.dll")] static extern IntPtr GetForegroundWindow();
+    [DllImport("user32.dll")] static extern bool SetForegroundWindow(IntPtr h);
+    [DllImport("user32.dll")] static extern bool ShowWindow(IntPtr h, int commande);
+    [DllImport("user32.dll")] static extern bool IsIconic(IntPtr h);
+    [DllImport("user32.dll")] static extern bool IsWindow(IntPtr h);
     [DllImport("user32.dll")] static extern uint GetWindowThreadProcessId(IntPtr h, out uint pid);
     [DllImport("user32.dll")] static extern uint MapVirtualKey(uint code, uint type);
     [DllImport("user32.dll", SetLastError = true)] static extern uint SendInput(uint n, ENTREE[] entrees, int taille);
@@ -26,9 +32,34 @@ sealed class Clavier : IDisposable
     struct ENTREE { public uint Type; public UNION U; }
 
     readonly int pid;
+    readonly Func<IntPtr> fenetreJeu;
     readonly HashSet<ushort> enfoncees = new();
+    DateTime dernierRappel = DateTime.MinValue;
 
-    public Clavier(int pidJeu) { pid = pidJeu; }
+    public Clavier(int pidJeu, Func<IntPtr> fenetre = null) { pid = pidJeu; fenetreJeu = fenetre; }
+
+    // Nombre de fois où la fenêtre du jeu a été ramenée devant pendant ce test.
+    public int Rappels { get; private set; }
+
+    // Ramène la fenêtre du jeu au premier plan. Windows refuse SetForegroundWindow à un programme
+    // qui n'a pas reçu la dernière saisie : un appui sur Alt seul (sans autre touche, donc sans
+    // raccourci) lève ce verrou. Au plus une tentative toutes les 5 s, pour ne pas lutter
+    // contre quelqu'un qui utilise le PC.
+    public bool Ramener()
+    {
+        if (JeuDevant) return true;
+        var h = fenetreJeu?.Invoke() ?? IntPtr.Zero;
+        if (h == IntPtr.Zero || !IsWindow(h)) return false;
+        if ((DateTime.Now - dernierRappel).TotalSeconds < 5) return false;
+        dernierRappel = DateTime.Now;
+        if (IsIconic(h)) ShowWindow(h, 9);   // SW_RESTORE
+        Envoyer(Alt, false);
+        Envoyer(Alt, true);
+        SetForegroundWindow(h);
+        for (int i = 0; i < 10 && !JeuDevant; i++) Thread.Sleep(50);
+        if (JeuDevant) Rappels++;
+        return JeuDevant;
+    }
 
     public static int PidPremierPlan()
     {
@@ -49,7 +80,7 @@ sealed class Clavier : IDisposable
     {
         lock (enfoncees)
         {
-            if (!JeuDevant) return false;
+            if (!JeuDevant && !Ramener()) return false;
             Envoyer(vk, false);
             enfoncees.Add(vk);
             return true;

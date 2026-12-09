@@ -159,7 +159,7 @@ sealed class Banc
 
             Etape("Analyse des résultats");
             Courant.Verdict = Juger(plan);
-            try { Images.Recap(Courant, dossier, Path.Combine(dossier, "recap.png")); Courant.Recap = true; }
+            try { Recap.Fabriquer(Courant, dossier); Courant.Recap = true; }
             catch (Exception ex) { Journal.Ecrire(ex, "récap"); }
             Courant.Etat = Courant.Variantes.All(v => v.Passages.All(x => x.Etat == "echec")) ? "echec" : "fini";
             if (plan.AppliquerMeilleur && Courant.Verdict?.Gagnant != null) AppliquerMeilleur(plan);
@@ -238,7 +238,7 @@ sealed class Banc
             if (jeu == null)
             {
                 jeu = TrouverProcessus(exe);
-                if (jeu != null) { PidJeu = jeu.Id; clavier = new Clavier(jeu.Id); }
+                if (jeu != null) { PidJeu = jeu.Id; clavier = new Clavier(jeu.Id, () => fenetre); }
                 else if (s > 90) throw new InvalidOperationException("Le jeu ne s'est pas lancé. " + DerniereLigne(journal));
                 continue;
             }
@@ -323,6 +323,8 @@ sealed class Banc
             if (attente > TimeSpan.Zero) await Task.Delay(attente, ct);
             if (jeu.HasExited) throw new InvalidOperationException($"Le jeu s'est fermé pendant la mesure ({nom}).");
             var t = Titre();
+            // Jeu passé derrière une autre fenêtre : on le ramène devant avant de mesurer.
+            if (!clavier.JeuDevant) clavier.Ramener();
             var e = new Echantillon { T = Math.Round((DateTime.Now - debut).TotalSeconds, 1), Focus = clavier.JeuDevant };
             if (t.draws > 0) { e.Fps = t.fps; e.Ms = t.ms; e.Draws = t.draws; e.FpsEcran = t.ecran; }
             capteurs.Lire(e, jeu);
@@ -663,7 +665,7 @@ sealed class Banc
         Courant = Lire(id);
         var plan = Json.Lire<PlanTest>(Path.Combine(dossier, "plan.json")) ?? new PlanTest { Type = Courant.Type };
         Courant.Verdict = Juger(plan);
-        try { Images.Recap(Courant, dossier, Path.Combine(dossier, "recap.png")); Courant.Recap = true; } catch (Exception ex) { Journal.Ecrire(ex, "récap"); }
+        try { Recap.Fabriquer(Courant, dossier); Courant.Recap = true; } catch (Exception ex) { Journal.Ecrire(ex, "récap"); }
         Sauver();
     }
 
