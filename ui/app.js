@@ -513,33 +513,8 @@ function detailPreset(L) {
 function vueRunners() {
   const L = S.init?.runners || [];
   const pc = S.init?.pc || {};
-  const lignes = L.map(r => {
-    const ouvert = S.run.ouvert === r.id;
-    const statut = [
-      !r.installe ? '<span class="absent">Introuvable</span>' : '',
-      r.maj ? `<span class="maj">${esc(r.maj)} disponible</span>` : '',
-      r.actif ? `<span class="utilise">${ic('coche', 14)}Utilisé</span>` : '',
-    ].filter(Boolean).join('<span style="color:var(--t3)">·</span>');
-    const outils = (r.outils || []).map((o, i) =>
-      `<button class="btn discret petit" data-a="ouvrir" data-quoi="outil:${i}" data-runner="${esc(r.id)}" data-k="ro-${esc(r.id)}-${i}">${esc(o)}</button>`).join('');
-    return `<div class="runner ${ouvert ? 'ouvert' : ''}">
-      <button class="runner-tete" data-a="runner" data-id="${esc(r.id)}" data-k="r-${esc(r.id)}" aria-expanded="${ouvert}">
-        <div style="min-width:0"><div class="nom-runner">${esc(r.nom)} <span class="version">${esc(r.version || '')}${r.saveur ? ' · ' + esc(r.saveur) : ''}</span></div>
-        <div class="chemin">${esc(r.dossier || '')}</div></div>
-        <span class="statut">${statut}${ic(ouvert ? 'haut' : 'bas')}</span>
-      </button>
-      ${ouvert ? `<div class="runner-actions">
-        ${!r.actif ? `<button class="btn second petit" data-a="utiliser" data-id="${esc(r.id)}" data-k="ru-${esc(r.id)}" ${S.jeu.enCours ? 'disabled' : ''}>Utiliser ce runner</button>` : ''}
-        ${r.maj && r.majAuto ? `<button class="btn principal petit" data-a="majRunner" data-id="${esc(r.id)}" data-k="rm-${esc(r.id)}" ${S.jeu.enCours ? 'disabled' : ''}>Mettre à jour (${esc(r.maj)})</button>` : ''}
-        <button class="btn discret petit" data-a="ouvrir" data-quoi="dossier" data-runner="${esc(r.id)}" data-k="rd-${esc(r.id)}">Ouvrir le dossier</button>
-        ${r.journal ? `<button class="btn discret petit" data-a="ouvrir" data-quoi="journal" data-runner="${esc(r.id)}" data-k="rj-${esc(r.id)}">Journal</button>` : ''}
-        ${r.plantages ? `<button class="btn discret petit" data-a="ouvrir" data-quoi="plantages" data-runner="${esc(r.id)}" data-k="rp-${esc(r.id)}">Plantages</button>` : ''}
-        ${typeof diagBoutons === 'function' ? diagBoutons(r) : ''}
-        ${outils}
-        <button class="btn discret petit" data-a="retirerRunner" data-id="${esc(r.id)}" data-k="rr-${esc(r.id)}">Retirer</button>
-      </div>` : ''}
-    </div>`;
-  }).join('');
+  if (typeof declencherCaches === 'function') declencherCaches();
+  const lignes = L.map(r => ligneRunner(r)).join('');
   const pcItems = [['Carte graphique', pc.gpu], ['Mémoire vidéo', pc.vramGo && `${pc.vramGo} Go`], ['Processeur', pc.cpu],
     ['Mémoire vive', pc.ramGo && `${pc.ramGo} Go`], ['Écran', pc.ecran], ['Fréquence', pc.hz && `${pc.hz} Hz`]];
   return `<section class="page">
@@ -550,6 +525,7 @@ function vueRunners() {
       ${typeof bandeauMajLauncher === 'function' ? bandeauMajLauncher() : ''}
       ${typeof blocJeu === 'function' ? blocJeu() : ''}
       <div class="titre-section">Runners</div>
+      ${typeof resumeCaches === 'function' ? resumeCaches() : ''}
       <div class="runners">${lignes || vide('Aucun runner', 'Ajoute ton premier runner : choisis son programme, le launcher reconnaît le reste.')}</div>
       <div class="pc launcher-reglages"><div class="titre-section">Launcher</div>
         <div class="ligne-jeu"><div><div class="nom-runner" style="font-size:14px">Langue</div><div class="chemin">${esc(S.init?.marque || '')} ${esc(S.init?.version || '')}</div></div>
@@ -613,12 +589,13 @@ function rendre(entree = false) {
   poserVerres();
 }
 
-/* Verre liquide (verre.js) : réglages par taille d'élément. Les petits boutons ronds n'ont pas
-   de prisme (franges et texte dédoublé sur un petit élément). */
+/* Verre liquide (verre.js) : réglages par taille d'élément. Aberration chromatique très faible
+   (0,05) sur le dock et le gros bouton, nulle sur les petits boutons ronds. */
 const VERRES = {
-  dock: { bord: 24, force: 46, prisme: 0.18, flou: 1, saturation: 1.7, lumiere: 1.08 },
-  bouton: { bord: 34, force: 58, prisme: 0.18, flou: 0, saturation: 1.7, lumiere: 1.05 },
-  rond: { bord: 7, force: 8, prisme: 0, flou: 8, saturation: 1.4 },
+  dock: { bord: 22, force: 14, prisme: 0.05, flou: 4, saturation: 1.35, lumiere: 1.04 },
+  bouton: { bord: 30, force: 22, prisme: 0.05, flou: 1, saturation: 1.5, lumiere: 1.04 },
+  rond: { bord: 7, force: 3, prisme: 0, flou: 8, saturation: 1.4 },
+  dialogue: { bord: 18, force: 9, prisme: 0, flou: 18, saturation: 1.25, lumiere: 1 },
 };
 function poserVerres() {
   if (typeof Verre === 'undefined') return;
@@ -631,7 +608,7 @@ function placerCurseurOnglet(animer = true) {
   const b = $('.dock .onglet[aria-selected="true"]');
   if (!c || !b) return;
   c.classList.toggle('sans-anim', !animer);
-  c.style.left = `${b.offsetLeft}px`;
+  c.style.transform = `translateX(${b.offsetLeft}px)`;
   c.style.width = `${b.offsetWidth}px`;
   if (!animer) { void c.offsetWidth; c.classList.toggle('sans-anim', false); }
 }
@@ -1061,7 +1038,7 @@ const ACTIONS = {
     S.init = await rpc('launcher.verifier');
     toast(S.init.majLauncher ? `${S.init.marque} ${S.init.majLauncher.version} est disponible.` : 'Le launcher est à jour.', 'ok');
     rendre();
-    if (S.init.majLauncher) proposerMajs((S.init.majs || []).filter(m => m.type === 'launcher'), true);
+    if (S.init.majLauncher) proposerMajs(S.init.majs || [], true);
   }),
   utiliser: el => choisirRunner(el.dataset.id),
   verifierMaj: () => essayer(async () => {
@@ -1069,7 +1046,7 @@ const ACTIONS = {
     const n = S.init.runners.filter(r => r.maj).length;
     toast(n ? `${plur(n, 'mise à jour disponible', 'mises à jour disponibles')}.` : 'Tout est à jour.', 'ok');
     rendre();
-    proposerMajs((S.init.majs || []).filter(m => m.type === 'runner'), true);
+    proposerMajs(S.init.majs || [], true);
   }),
   retirerRunner: async el => {
     const run = S.init.runners.find(x => x.id === el.dataset.id);

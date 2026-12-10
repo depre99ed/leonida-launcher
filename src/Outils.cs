@@ -125,6 +125,7 @@ sealed class Etat
     public bool ImportSauvegardesPropose;                    // l'import de sauvegardes d'un autre runner a été proposé une fois
     public Telechargeable MajLauncher;                       // nouvelle version du launcher, s'il y en a une
     public List<string> ImportDiffere;                       // guide du premier lancement : emplacements à importer dès qu'un runner est installé
+    public Dictionary<string, string> NomsAffiches = new();  // runner -> nom choisi par le joueur (affichage seulement : l'identifiant et le dossier ne changent pas)
 
     static string Chemin => Path.Combine(Dossiers.Donnees, "etat.json");
 
@@ -133,6 +134,7 @@ sealed class Etat
         var e = Json.Lire<Etat>(Chemin) ?? new Etat();
         e.PresetActif ??= new();
         e.MajDispo ??= new();
+        e.NomsAffiches ??= new();
         return e;
     }
 

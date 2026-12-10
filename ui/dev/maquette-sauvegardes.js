@@ -84,10 +84,11 @@ window.MAQUETTE_SAUV = (() => {
       case 'sauvegardes.premierLancement':
         return sauv === 'premier' && !etat.importe ? (etat.importe = true, apercu()) : null;
       case 'sauvegardes.guide': {
-        // ?bienvenue=jeu : le jeu est trouvé, aucun runner → l'import est différé ; ?sauv=vide : rien à reprendre.
+        // ?bienvenue=vide | jeu : aucun runner → l'import est différé ; ?sauv=vide : rien à reprendre.
         await attendre(900);
+        if (sauv === 'erreur') throw new Error('Accès refusé au dossier des sauvegardes.');
         if (sauv === 'vide') return { id: 'a0', sources: 0, stockage: false, elements: [], sansCible: false };
-        return { ...apercu(), sansCible: q.get('bienvenue') === 'jeu' };
+        return { ...apercu(), sansCible: q.get('bienvenue') !== 'runner' };
       }
       case 'sauvegardes.differer': return { applique: false };
       case 'sauvegardes.guideTermine': return null;

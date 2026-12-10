@@ -208,6 +208,26 @@ static class Presets
         return "config:" + Path.GetFileNameWithoutExtension(cible);
     }
 
+    // Les configs du joueur (donnees\presets\<runner>\*.ini) : leur nom et leurs réglages du jeu, pour le menu du jeu.
+    public static List<(string id, string nom, Dictionary<string, string> jeu)> ConfigsPourMenu(Manifeste m)
+    {
+        var l = new List<(string, string, Dictionary<string, string>)>();
+        try
+        {
+            foreach (var f in Directory.GetFiles(Dossiers.Presets(m.Id), "*.ini").OrderBy(x => x, StringComparer.CurrentCultureIgnoreCase))
+            {
+                try
+                {
+                    var (nom, _, contenu) = LireFichier(f);
+                    if (contenu.TryGetValue("jeu", out var jeu) && jeu.Count > 0) l.Add(("perso-" + Path.GetFileNameWithoutExtension(f), nom, jeu));
+                }
+                catch (Exception ex) { Journal.Ecrire(ex, f); }
+            }
+        }
+        catch (Exception ex) { Journal.Ecrire(ex, "configs du joueur"); }
+        return l;
+    }
+
     static void EcrireFichier(string chemin, string nom, Manifeste m, Dictionary<string, Dictionary<string, string>> contenu)
     {
         var sb = new StringBuilder();

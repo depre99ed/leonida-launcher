@@ -528,7 +528,7 @@ Object.assign(ACTIONS, {
       boutons: [{ l: 'Plus tard' }, { l: 'Lancer', cls: 'principal', v: 'ok', defaut: true }],
     });
     if (!d) return;
-    essayer(async () => {
+    await essayer(async () => {
       const res = await rpc('tests.lancer', { plan: { type: 'auto' }, runner: r.id });
       S.tst.banc = { enCours: true, id: res.id, texte: 'Préparation' };
       if (S.onglet !== 'tests') allerA('tests'); else await chargerTests();

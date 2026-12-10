@@ -152,9 +152,9 @@ static class VerifFichiers
     {
         int pire = c.Select(x => x.Verdict == VerifPC.Insuffisant ? 2 : x.Verdict == VerifPC.Limite ? 1 : 0).DefaultIfEmpty(0).Max();
         string verdict = pire == 2 ? VerifPC.Insuffisant : pire == 1 ? VerifPC.Limite : VerifPC.Ok;
-        string titre = verdict == VerifPC.Ok ? Langue.T("Fichiers complets", "Files complete")
+        string titre = verdict == VerifPC.Ok ? Langue.T("Complets", "Complete")
             : verdict == VerifPC.Limite ? Langue.T("À vérifier", "Worth checking")
-            : Langue.T("Fichiers incomplets", "Files incomplete");
+            : Langue.T("Incomplets", "Incomplete");
         return new
         {
             chemin = dossier,

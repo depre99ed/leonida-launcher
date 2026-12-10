@@ -10,7 +10,7 @@
     <RootNamespace>Leonida</RootNamespace>
     <ApplicationHighDpiMode>PerMonitorV2</ApplicationHighDpiMode>
     <SatelliteResourceLanguages>fr</SatelliteResourceLanguages>
-    <Version>1.3.0</Version>
+    <Version>1.4.0</Version>
     <!-- Icône de l'exe par défaut (publier.ps1 la remplace par celle de la marque) -->
     <ApplicationIcon>marque\leonida.ico</ApplicationIcon>
     <Product>T2 Launcher</Product>

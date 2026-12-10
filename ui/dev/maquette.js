@@ -7,6 +7,20 @@ window.MAQUETTE = (() => {
   const emettre = (ev, data) => ecouteurs.forEach(f => f({ ev, data }));
   const lire = n => fetch(`/dev/export/${n}.json`).then(r => { if (!r.ok) throw new Error(n); return r.json(); });
   let actif = q.get('t2') ? 't2s-daddy' : 'larp-optimisee';   // ?t2=1 : le runner « T2's Daddy » de l'export (ui/dev/export/*-t2s-daddy.json)
+  // ?demo=1 : quatre runners factices avec des tailles de caches (page Runners). ?lentcache=1 : calcul des tailles étalé (captures).
+  const GO = 1073741824, MO = 1048576;
+  const noms = {};
+  const tailles = {
+    'larp-optimisee': { shaders: Math.round(11.6 * GO), autres: 118 * MO, fichiersShaders: 112440, fichiersAutres: 5 },
+    'larp-origine': { shaders: Math.round(10.08 * GO), autres: Math.round(0.11 * GO), fichiersShaders: 140262, fichiersAutres: 5 },
+    'causeway-1.3': { shaders: Math.round(2.8 * GO), autres: 0, fichiersShaders: 31870, fichiersAutres: 0 },
+  };
+  const runnersDemo = () => [
+    { id: 'larp-optimisee', nom: "T2's Daddy", version: '1.2.3-t2.4', saveur: 'NVIDIA', dossier: 'D:\\Games\\LARP Launcher\\T2sDaddy', installe: true, maj: '1.2.3-t2.5', majAuto: true, journal: true, plantages: true, outils: [], testable: true },
+    { id: 'larp-origine', nom: "LARP d'origine", version: '1.2.3', saveur: 'NVIDIA', dossier: 'D:\\Games\\LARP Launcher - Test', installe: true, maj: null, majAuto: false, journal: true, plantages: true, outils: [], testable: true },
+    { id: 'causeway-1.3', nom: 'Causeway', version: '1.3', saveur: null, dossier: 'D:\\Games\\Causeway 1.3', installe: true, maj: null, majAuto: false, journal: true, plantages: false, outils: ['Fenêtre de Causeway'], testable: false },
+    { id: 'larp-ancien', nom: 'LARP 1.2.1', version: '1.2.1', saveur: 'AMD', dossier: 'E:\\Anciens\\LARP 1.2.1', installe: false, maj: null, majAuto: false, journal: false, plantages: false, outils: [], testable: false },
+  ].map(r => ({ ...r, nomOrigine: r.nom, nom: noms[r.id] || r.nom, renomme: !!noms[r.id], actif: r.id === actif, type: 'larp' }));
   let jeuTrouve = null;   // ?bienvenue=vide : devient un dossier quand on clique « Rechercher le jeu »
 
   function demarrerStats() {
@@ -91,6 +105,7 @@ window.MAQUETTE = (() => {
         if (q.get('onglet')) setTimeout(() => window.allerA(q.get('onglet')), 300);
         if (q.get('vue')) setTimeout(() => { S.tst.vue = q.get('vue'); rendre(); }, 900);
         if (q.get('bas')) setTimeout(() => document.querySelectorAll('.defile').forEach(d => { d.style.scrollBehavior = 'auto'; d.scrollTop = 1e5; }), 1600);
+        if (q.get('demo')) { i.runners = runnersDemo(); i.dossierJeu = 'D:\\Games\\Jeu\\game'; i.fond = false; }
         i.accueilli = !q.get('bienvenue');
         // Nom du jeu : lu dans ses fichiers par le vrai launcher ; la maquette n'en affiche aucun (?titre=… pour en essayer un).
         i.marque = 'T2 Launcher'; i.titreJeu = q.get('titre') || null;
@@ -98,7 +113,8 @@ window.MAQUETTE = (() => {
         // Capture publique : fond du jeu flouté (l'interface reste nette).
         if (q.get('flou')) { const s = document.createElement('style'); s.textContent = '#fond .art { filter: blur(' + q.get('flou') + 'px) saturate(1.05); transform: scale(1.12); }'; document.head.appendChild(s); }
         i.langue = q.get('lang') || localStorage.getItem('langue') || i.langue;
-        if (q.get('bienvenue') === 'vide') { i.runners = []; i.dossierJeu = jeuTrouve; i.actif = null; }
+        if (q.get('bienvenue')) i.dossierJeu = q.get('bienvenue') === 'vide' ? jeuTrouve : 'D:\\Games\\Jeu\\game';
+        if (q.get('bienvenue') === 'vide') { i.runners = []; i.actif = null; }
         if (q.get('defaut')) i.runnerDefaut = { nom: "T2's Daddy", depot: 'depre99ed/t2s-daddy' };
         if (q.get('bienvenue') === 'jeu') { i.runners = []; i.actif = null; }
         if (q.get('bienvenue') === 'vide') i.fond = !!jeuTrouve;   // le jeu est « trouvé » pendant le guide : le fond doit apparaître sans relancer
@@ -115,6 +131,40 @@ window.MAQUETTE = (() => {
         if (q.get('session')) i.derniereSession = { runner: actif, preset: 'Qualité', fin: new Date(Date.now() - 86400000).toISOString(), dureeMin: 72, fpsMoy: 41.3, fps5: 33, plantage: q.get('session') === 'plantage' };
         return i;
       }
+      case 'runners.renommer': {
+        const r = runnersDemo().find(x => x.id === p.id);
+        const nom = (p.nom || '').trim();
+        if (nom.length > 40) throw new Error('Nom trop long (40 caractères au plus).');
+        if (!nom || (r && nom === r.nomOrigine)) delete noms[p.id]; else noms[p.id] = nom;
+        return rpc('init', {});
+      }
+      case 'caches.mesurer': {
+        await new Promise(r => setTimeout(r, q.get('lentcache') ? 3500 : 500));
+        const t = tailles[p.runner];
+        return t ? { runner: p.runner, dossier: 'D:\\x\\cache', existe: true, supprimable: true, ...t } : { runner: p.runner, existe: false, supprimable: false, shaders: 0, autres: 0, fichiersShaders: 0, fichiersAutres: 0 };
+      }
+      case 'caches.supprimer': {
+        if (q.get('jeu')) throw new Error('Ferme le jeu (et attends la fin des tests ou de la préparation des shaders) avant de supprimer un cache.');
+        await new Promise(r => setTimeout(r, q.get('lentcache') ? 5000 : 1200));
+        const t = tailles[p.runner], k = p.type === 'shaders' ? 'shaders' : 'autres', kf = p.type === 'shaders' ? 'fichiersShaders' : 'fichiersAutres';
+        const liberes = t[k]; t[k] = 0; t[kf] = 0;
+        return { runner: p.runner, type: p.type, liberes, fichiers: 1000, echecs: 0 };
+      }
+      case 'jeu.rechercher': {
+        emettre('jeu.recherche', { phase: 'connus', dossiers: 0, trouves: [] });
+        await new Promise(r => setTimeout(r, +(q.get('lentjeu') || 900)));
+        return [{ chemin: 'D:/Games/Jeu/game', source: 'Dossiers habituels', octets: 98 * GO, courant: false }];
+      }
+      case 'pc.verifier': return {
+        global: 'ok', resume: 'Ce PC convient pour jouer.',
+        points: [
+          { groupe: 'Carte graphique', titre: 'Carte graphique', valeur: 'NVIDIA GeForce RTX 5070', verdict: 'ok', detail: '' },
+          { groupe: 'Carte graphique', titre: 'Mémoire vidéo', valeur: '12 Go', verdict: 'ok', detail: '' },
+          { groupe: 'Mémoire', titre: 'Mémoire vive', valeur: '16 Go', verdict: 'limite', detail: 'Peu de marge : ferme les autres programmes avant de jouer.' },
+        ],
+        recommandation: { texteBuild: 'Build NVIDIA', texteProfil: 'Profil Équilibré', notes: [] },
+      };
+      case 'jeu.verifierFichiers': return { verdict: 'ok', titre: 'Complets', tailleOctets: 98 * GO, nbFichiers: 61240, controles: [{ verdict: 'ok', libelle: 'Programme du jeu', detail: '' }, { verdict: 'ok', libelle: 'Archives', detail: '' }] };
       case 'jeu.chercher': await new Promise(r => setTimeout(r, 600)); return ['D:/Games/jeu/game'];
       case 'jeu.choisir': jeuTrouve = p.dossier; return rpc('init', {});
       case 'runner.choisir': actif = p.id; return rpc('init', {});
@@ -139,7 +189,11 @@ window.MAQUETTE = (() => {
       case 'launcher.mettreAJour': case 'runners.mettreAJour': {
         const nom = m === 'launcher.mettreAJour' ? 'leonida-launcher-1.2.0-portable.zip' : "t2s-daddy-v1.2.3-t2.4-windows-FULL.zip";
         const total = 135482683;
-        for (let k = 1; k <= 6; k++) { emettre('installation', { enCours: true, etape: 'telechargement', texte: `Téléchargement de ${nom}`, lu: total * k / 6, total }); await new Promise(r => setTimeout(r, 350)); }
+        const lent = +(q.get('lent') || 350);   // ?lent=4000 : ralentit le téléchargement simulé (captures)
+        for (let k = 1; k <= 6; k++) {
+          emettre('installation', { enCours: true, etape: 'telechargement', texte: `Téléchargement de ${nom}`, lu: total * k / 6, total }); await new Promise(r => setTimeout(r, lent));
+          if (q.get('majerreur') === m.split('.')[0] && k === 3) { emettre('installation', { enCours: false, etape: 'fini', texte: '' }); throw new Error('Impossible de joindre github.com (délai dépassé).'); }   // ?majerreur=runners | launcher
+        }
         emettre('installation', { enCours: true, etape: 'remplacement', texte: 'Installation de la nouvelle version' }); await new Promise(r => setTimeout(r, 500));
         emettre('installation', { enCours: false, etape: 'fini', texte: 'Terminé' });
         return m === 'launcher.mettreAJour' ? null : rpc('init', {});

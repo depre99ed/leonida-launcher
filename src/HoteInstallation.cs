@@ -13,6 +13,7 @@ sealed partial class Hote
     public async Task<object> ExecuterAsync(string m, JsonNode p)
     {
         if (CommandeVerifPC(m)) return await ExecuterVerifPC(m, p);   // HoteVerifPC.cs : pc.verifier, jeu.rechercher, jeu.annulerRecherche, jeu.verifierFichiers
+        if (m.StartsWith("caches.", StringComparison.Ordinal)) return await ExecuterCaches(m, p);   // HoteCaches.cs : caches.mesurer, caches.supprimer
         if (m.StartsWith("diag.") || m.StartsWith("shaders.")) return await ExecuterDiagnostic(m, p);   // HoteDiagnostic.cs
         switch (m)
         {

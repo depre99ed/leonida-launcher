@@ -78,17 +78,19 @@ static class T2
     static string EcrireProfils(Manifeste m)
     {
         var fi = Fiche.Charger(m.NomFiche ?? "t2", Langue.Code);
-        if (fi.Profils.Count == 0) return null;
+        if (fi.Profils.Count == 0 && Presets.ConfigsPourMenu(m).Count == 0) return null;
         var chemin = Path.GetFullPath(Path.Combine(Dossiers.Donnees, "profils-" + Dossiers.Nom(m.Id) + ".json"));
         var contenu = new
         {
             version = 1,
-            profils = fi.Profils.Select(p => new
-            {
-                id = p.Id,
-                nom = p.Nom,
-                reglages = p.Valeurs != null && p.Valeurs.TryGetValue("jeu", out var j) ? j : new Dictionary<string, string>(),
-            }).ToList(),
+            // Les configs du joueur d'abord (« Mes réglages »), puis les profils prêts.
+            profils = Presets.ConfigsPourMenu(m).Select(c => new { id = c.id, nom = c.nom, reglages = c.jeu })
+                .Concat(fi.Profils.Select(p => new
+                {
+                    id = p.Id,
+                    nom = p.Nom,
+                    reglages = p.Valeurs != null && p.Valeurs.TryGetValue("jeu", out var j) ? j : new Dictionary<string, string>(),
+                })).ToList(),
         };
         var texte = System.Text.Json.JsonSerializer.Serialize(contenu, Json.Options);
         try { if (File.Exists(chemin) && File.ReadAllText(chemin, Json.Utf8) == texte) return chemin; } catch { }

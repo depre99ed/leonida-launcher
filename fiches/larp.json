@@ -239,9 +239,9 @@
     {
       "id": "performance",
       "nom": "Performance",
-      "desc": "Qualité laissée au jeu (Series S), génération d'images 2x. Pour les cartes modestes.",
+      "desc": "Qualité laissée au jeu (Series S), sans génération d'images. Pour les cartes modestes.",
       "valeurs": { "jeu": {
-        "frame_generation": "2x",
+        "frame_generation": "off",
         "global_illumination_quality": "default", "lighting_quality": "default",
         "directional_shadow_quality": "default", "local_shadow_quality": "default", "reflection_quality": "default",
         "tessellation": "default", "tree_quality": "default", "imposter_quality": "default",
@@ -252,9 +252,9 @@
     {
       "id": "equilibre",
       "nom": "Équilibré",
-      "desc": "Lumière, ombres et reflets relevés, génération d'images 2x.",
+      "desc": "Lumière, ombres et reflets relevés, sans génération d'images.",
       "valeurs": { "jeu": {
-        "frame_generation": "2x",
+        "frame_generation": "off",
         "global_illumination_quality": "high", "lighting_quality": "high",
         "directional_shadow_quality": "high", "local_shadow_quality": "medium", "reflection_quality": "medium",
         "tessellation": "default", "tree_quality": "default", "imposter_quality": "default",
@@ -265,9 +265,9 @@
     {
       "id": "qualite",
       "nom": "Qualité",
-      "desc": "Lumière, ombres, reflets, détail, végétation et netteté relevés, génération d'images 2x.",
+      "desc": "Lumière, ombres, reflets, détail, végétation et netteté relevés, sans génération d'images.",
       "valeurs": { "jeu": {
-        "frame_generation": "2x",
+        "frame_generation": "off",
         "global_illumination_quality": "high", "lighting_quality": "high",
         "directional_shadow_quality": "high", "local_shadow_quality": "medium", "reflection_quality": "medium",
         "tessellation": "high", "tree_quality": "high", "imposter_quality": "medium",

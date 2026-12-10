@@ -488,15 +488,15 @@
   "profils": {
     "performance": {
       "nom": "Performance",
-      "desc": "Quality left to the game (Series S), 2x frame generation. For modest graphics cards."
+      "desc": "Quality left to the game (Series S), no frame generation. For modest graphics cards."
     },
     "equilibre": {
       "nom": "Balanced",
-      "desc": "Lighting, shadows and reflections raised, 2x frame generation."
+      "desc": "Lighting, shadows and reflections raised, no frame generation."
     },
     "qualite": {
       "nom": "Quality",
-      "desc": "Lighting, shadows, reflections, detail, vegetation and sharpness raised, 2x frame generation."
+      "desc": "Lighting, shadows, reflections, detail, vegetation and sharpness raised, no frame generation."
     }
   },
   "cles": {

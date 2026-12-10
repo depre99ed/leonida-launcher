@@ -46,10 +46,28 @@ sealed partial class Hote
         (Actif != null ? Actif.DossierDuJeu() : null) ?? Runners.Select(r => r.DossierDuJeu()).FirstOrDefault(d => d != null)
         ?? (Jeu.Valide(Manifeste.DossierJeuGlobal) ? Manifeste.DossierJeuGlobal : null);
 
+    // Nom montré dans l'interface : celui choisi par le joueur, sinon celui du runner.
+    public string NomAffiche(Manifeste r) =>
+        r != null && Etat.NomsAffiches.TryGetValue(r.Id, out var n) && !string.IsNullOrWhiteSpace(n) ? n : r?.Nom;
+
+    // Renomme un runner à l'affichage seulement : ni son identifiant, ni son dossier, ni sa fiche ne changent
+    // (les mises à jour, les presets et l'historique le retrouvent par son identifiant). Nom vide : on revient au nom d'origine.
+    public object RenommerRunner(string id, string nom)
+    {
+        var r = Runner(id);
+        nom = new string((nom ?? "").Where(c => !char.IsControl(c)).ToArray()).Trim();
+        if (nom.Length > 40) throw new InvalidDataException(Langue.T("Nom trop long (40 caractères au plus).", "Name too long (40 characters at most)."));
+        if (nom.Length == 0 || nom == r.Nom) Etat.NomsAffiches.Remove(r.Id); else Etat.NomsAffiches[r.Id] = nom;
+        Etat.Sauver();
+        return Init();
+    }
+
     object VueRunner(Manifeste r, Manifeste actif) => new
     {
         id = r.Id,
-        nom = r.Nom,
+        nom = NomAffiche(r),
+        nomOrigine = r.Nom,
+        renomme = Etat.NomsAffiches.ContainsKey(r.Id),
         version = r.VersionLue(),
         saveur = r.Saveur(),
         type = r.EstLarp ? "larp" : "exe",
@@ -179,6 +197,7 @@ sealed partial class Hote
         var r = Runner(id);
         if (r.Source != null && File.Exists(r.Source))
             File.Move(r.Source, Path.Combine(Dossiers.Corbeille, $"{DateTime.Now:yyyyMMdd-HHmmss} runner {Path.GetFileName(r.Source)}"));
+        if (Etat.NomsAffiches.Remove(r.Id)) Etat.Sauver();
         Recharger();
         return Init();
     }
@@ -268,6 +287,7 @@ sealed partial class Hote
 
             case "runners.ajouter": return AjouterRunner(p);
             case "runners.retirer": return RetirerRunner(Json.S(p, "id"));
+            case "runners.renommer": return RenommerRunner(Json.S(p, "id"), Json.S(p, "nom"));
             case "systeme.ouvrir": Ouvrir(p); return null;
             case "jeu.choisir": return ChoisirJeu(Json.S(p, "dossier"));
             case "accueil.terminer": Etat.Accueilli = true; Etat.Sauver(); return Init();
@@ -312,7 +332,7 @@ sealed partial class Hote
     {
         runners = Runners.Select(r => new
         {
-            id = r.Id, nom = r.Nom, version = r.VersionLue(), testable = r.MoteurTest() != null, raison = r.RaisonNonTestable(),
+            id = r.Id, nom = NomAffiche(r), version = r.VersionLue(), testable = r.MoteurTest() != null, raison = r.RaisonNonTestable(),
             presets = Presets.Lister(r, FicheDe(r), Etat).Select(x => new { id = x.Id, nom = x.Nom, type = x.Type, actif = x.Actif }).ToList(),
         }).ToList(),
         actif = Actif?.Id,

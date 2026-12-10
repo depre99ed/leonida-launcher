@@ -121,12 +121,12 @@ function detailFichiersJeu() {
   if (!S.init?.dossierJeu) return '';
   assurerVerifJeu();
   const j = S.jv;
-  if (!j.res) return `<div class="verif-fichiers"><div class="verif-sommaire">${icVerdict('info')}<strong>Fichiers complets ?</strong><span class="sous">Vérification en cours…</span></div></div>`;
-  if (j.res.erreur) return `<div class="verif-fichiers"><div class="verif-sommaire">${icVerdict('limite')}<strong>Fichiers complets ?</strong><span class="sous">Impossible de vérifier ce dossier.</span>
+  if (!j.res) return `<div class="verif-fichiers"><div class="verif-sommaire">${icVerdict('info')}<strong>Fichiers du jeu</strong><span class="sous">Vérification en cours…</span></div></div>`;
+  if (j.res.erreur) return `<div class="verif-fichiers"><div class="verif-sommaire">${icVerdict('limite')}<strong>Fichiers du jeu</strong><span class="sous">Impossible de vérifier ce dossier.</span>
     <button class="lien" data-a="reverifierFichiers" data-k="vf-r">Réessayer</button></div></div>`;
   const r = j.res;
   return `<details class="verif-fichiers" ${r.verdict === 'ok' ? '' : 'open'}>
-    <summary class="verif-sommaire">${icVerdict(r.verdict)}<strong>Fichiers complets ?</strong><span>${esc(r.titre)}</span>
+    <summary class="verif-sommaire">${icVerdict(r.verdict)}<strong>Fichiers du jeu</strong><span>${esc(r.titre)}</span>
       <span class="sous num">${tailleGo(r.tailleOctets)} · <span>${nf0.format(r.nbFichiers)}</span> <span>fichiers</span></span></summary>
     <ul class="verif-liste">${r.controles.map(c => `<li>${icVerdict(c.verdict, 14)}<span class="lib">${esc(c.libelle)}</span>${c.detail ? `<span class="det">${esc(c.detail)}</span>` : ''}</li>`).join('')}</ul>
     <button class="lien" data-a="reverifierFichiers" data-k="vf-r">Revérifier</button>

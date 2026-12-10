@@ -1,21 +1,24 @@
-/* Verre liquide « prisme » : ce qui passe derrière l'élément est réellement réfracté.
+/* Verre liquide : ce qui passe derrière l'élément est réfracté sur son bord, comme dans un verre épais.
  *
  * Principe (Chromium / WebView2) :
- *  - le bord de l'élément est vu comme une lentille épaisse (profil « squircle » convexe) ;
- *  - pour chaque pixel du bord, on calcule avec la loi de Snell (indice 1,5) de combien le rayon
- *    est dévié vers l'intérieur : c'est la carte de déplacement (canal R = x, G = y, 128 = rien) ;
- *  - la carte est donnée à un filtre SVG (feImage + feDisplacementMap) utilisé dans
- *    `backdrop-filter` ; le centre reste net, les bords courbent et grossissent l'image ;
- *  - prisme : rouge, vert et bleu sont déviés de façon un peu différente (le bleu plus que le
- *    rouge, comme dans un vrai verre), ce qui donne les franges colorées sur les bords.
+ *  - le bord est vu comme une lentille douce : plus on s'approche de l'arête, plus l'image derrière
+ *    est tirée vers l'intérieur (carte de déplacement : canal R = x, G = y, 128 = rien) ;
+ *  - la carte est donnée à UN filtre SVG (feImage + feDisplacementMap) utilisé dans `backdrop-filter`.
+ *    Le centre reste net, le bord courbe l'image ;
+ *  - un léger flou est appliqué AVANT la réfraction (CSS `blur()`, qui gère bien les bords) : le texte
+ *    qui passe derrière devient une masse douce, jamais un dédoublement sale ;
+ *  - aberration chromatique : quasi nulle (réglage `prisme`, 0 par défaut). Trois cartes décalées
+ *    (une par couleur) étaient la cause des franges arc-en-ciel : elles ne sont plus utilisées sans demande.
+ *
+ * Pourquoi c'est propre : profil du bord continu (pas de pente infinie sur l'arête, pas de marche
+ * à la sortie du rectangle), carte calculée à la résolution de l'écran, déplacement modéré
+ * (quelques pixels, pas des dizaines) donc un échelon de l'image 8 bits vaut moins de 0,1 px.
  *
  * Les filtres sont gardés en cache par taille et réglages : rappeler `Verre.poser` après chaque
- * rendu ne coûte rien. La carte est calculée à la résolution de l'écran (devicePixelRatio).
- * Le liseré de lumière et l'ombre sont en CSS (classe `.verre`). */
+ * rendu ne coûte rien. Le liseré de lumière et l'ombre sont en CSS (classe `.verre`). */
 const Verre = (() => {
   const NS = 'http://www.w3.org/2000/svg';
-  const INDICE = 1.5;
-  let defs = null;
+    let defs = null;
   let numero = 0;
   const filtres = new Map();          // clé -> id du filtre
   const suivis = new WeakMap();       // élément -> { o, obs }
@@ -33,28 +36,14 @@ const Verre = (() => {
     return defs;
   }
 
-  /* Profil du bord : déplacement (0 à 1) selon la position dans la bande du bord
-   * (x = 0 au bord extérieur, 1 au début de la partie plate). */
-  const PROFIL = (() => {
-    const n = 256;
-    const hauteur = x => Math.pow(1 - Math.pow(1 - x, 4), 0.25);
-    const brut = new Float32Array(n);
-    let max = 0;
-    for (let i = 0; i < n; i++) {
-      const x = (i + 0.5) / n;
-      const e = 1e-3;
-      const pente = (hauteur(Math.min(1, x + e)) - hauteur(Math.max(0, x - e))) / (2 * e);
-      const theta = Math.atan(pente);                         // inclinaison de la surface
-      const thetaT = Math.asin(Math.sin(theta) / INDICE);     // rayon dans le verre (Snell)
-      const v = Math.tan(theta - thetaT) * hauteur(x);        // décalage x épaisseur
-      brut[i] = v;
-      if (v > max) max = v;
-    }
-    for (let i = 0; i < n; i++) brut[i] /= max || 1;
-    return x => brut[Math.min(n - 1, Math.max(0, Math.floor(x * n)))];
-  })();
+  /* Profil du bord : déplacement (1 au bord extérieur, 0 au début de la partie plate), continu et lisse.
+   * x = 0 à l'arête, 1 à la fin de la bande. Courbe en cloche douce, pente finie partout. */
+  const PROFIL = x => {
+    const u = 1 - Math.min(1, Math.max(0, x));
+    return u * u * u * (u * (u * 6 - 15) + 10) * 0.35 + u * u * 0.65;   // smootherstep mêlé à une parabole
+  };
 
-  /* Carte de déplacement d'un rectangle aux coins arrondis, en PNG (data URL). */
+  /* Carte de déplacement d'un rectangle aux coins arrondis, en PNG (data URL), à la résolution de l'écran. */
   function carte(w, h, r, bord, dpr) {
     const W = Math.max(1, Math.round(w * dpr));
     const H = Math.max(1, Math.round(h * dpr));
@@ -84,15 +73,11 @@ const Verre = (() => {
         }
         nx *= Math.sign(px) || 1;
         ny *= Math.sign(py) || 1;
-        let vx = 0, vy = 0;
-        if (dist >= 0 && dist < bord) {
-          const m = PROFIL(dist / bord);
-          vx = -nx * m;
-          vy = -ny * m;
-        }
+        // dist < 0 (pixel d'angle hors de l'arrondi) : on garde la valeur de l'arête, sans marche.
+        const m = dist < bord ? PROFIL(Math.max(0, dist) / bord) : 0;
         const i = (Y * W + X) * 4;
-        d[i] = 128 + vx * 127;
-        d[i + 1] = 128 + vy * 127;
+        d[i] = Math.round(127.5 - nx * m * 127);
+        d[i + 1] = Math.round(127.5 - ny * m * 127);
         d[i + 2] = 128;
         d[i + 3] = 255;
       }
@@ -114,7 +99,7 @@ const Verre = (() => {
     f.setAttribute('height', String(h));
     f.setAttribute('filterUnits', 'userSpaceOnUse');
     f.setAttribute('color-interpolation-filters', 'sRGB');
-    const s = o.force;
+    const s = o.force * 2;   // feDisplacementMap : décalage maximal = scale / 2
     const url = carte(w, h, r, Math.min(o.bord, w / 2, h / 2), dpr);
     if (o.prisme > 0) {
       const sR = s * (1 - o.prisme);
@@ -155,14 +140,14 @@ const Verre = (() => {
     const r = parseFloat(getComputedStyle(el).borderTopLeftRadius) || 0;
     const dpr = Math.min(2, Math.max(1, window.devicePixelRatio || 1));
     const id = filtre(w, h, r, o, dpr);
-    el.style.setProperty('backdrop-filter', `url(#${id})${o.flou ? ` blur(${o.flou}px)` : ''} saturate(${o.saturation}) brightness(${o.lumiere})`);
+    el.style.setProperty('backdrop-filter', `${o.flou ? `blur(${o.flou}px) ` : ''}url(#${id}) saturate(${o.saturation}) brightness(${o.lumiere})`);
   }
 
   /* Pose le verre sur `el`. Réglages : bord (px), force (px), prisme (0 à 0,3),
-   * flou (px), saturation, lumiere (luminosité du fond vu à travers). */
+   * flou (px), saturation, lumiere (luminosité du fond vu à travers). `force` = déplacement maximal à l'arête (px). */
   function poser(el, reglages = {}) {
     if (!el) return;
-    const o = { bord: 16, force: 30, prisme: 0.14, flou: 0, saturation: 1.5, lumiere: 1, ...reglages };
+    const o = { bord: 18, force: 12, prisme: 0, flou: 0, saturation: 1.3, lumiere: 1, ...reglages };
     let suivi = suivis.get(el);
     if (!suivi) {
       // Premier affichage (avant que le filtre existe) : simple verre dépoli, jamais transparent.
