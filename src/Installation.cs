@@ -16,6 +16,7 @@ sealed class Telechargeable
 {
     public string Nom, Url, Version, Depot, Type;
     public string Corps;      // notes de la release GitHub (texte brut tel que publié)
+    public string SommesUrl;  // fichier de sommes publié avec la release (SHA256SUMS.txt), si présent
     public string Digest;     // somme de contrôle annoncée par GitHub pour ce fichier : « sha256:… »
     public long? Taille;
     public Dictionary<string, string> Entetes = new();
@@ -88,11 +89,14 @@ static class Installation
         var version = Json.S(j, "tag_name");
         var corps = Json.S(j, "body");
         var l = new List<Telechargeable>();
+        string sommes = null;
+        foreach (var a in j["assets"]?.AsArray() ?? new JsonArray())
+            if (Regex.IsMatch(Json.S(a, "name") ?? "", @"^(sha256sums?(\.txt)?|checksums?\.txt|.*\.sha256)$", RegexOptions.IgnoreCase)) { sommes = Json.S(a, "browser_download_url"); break; }
         foreach (var a in j["assets"]?.AsArray() ?? new JsonArray())
         {
             var nom = Json.S(a, "name") ?? "";
             if (!Regex.IsMatch(nom, @"\.(zip|7z|rar|exe)$", RegexOptions.IgnoreCase)) continue;
-            l.Add(new Telechargeable { Nom = nom, Url = Json.S(a, "browser_download_url"), Taille = a?["size"]?.GetValue<long>(), Version = version, Depot = depot, Type = "github", Corps = corps, Digest = Json.S(a, "digest") });
+            l.Add(new Telechargeable { Nom = nom, Url = Json.S(a, "browser_download_url"), Taille = a?["size"]?.GetValue<long>(), Version = version, Depot = depot, Type = "github", Corps = corps, Digest = Json.S(a, "digest"), SommesUrl = sommes });
         }
         if (l.Count == 0) throw new InvalidOperationException($"La version {version} de {depot} ne contient aucun fichier .zip, .7z ou .exe.");
         return Trier(l);
@@ -163,6 +167,23 @@ static class Installation
         catch (HttpRequestException) { }
         if (string.IsNullOrWhiteSpace(t.Nom)) t.Nom = "runner.zip";
         return t;
+    }
+
+    // Sans « digest » GitHub, cherche la somme du fichier dans le SHA256SUMS.txt de la release (lignes « somme  nom »).
+    public static async Task ChercherSomme(Telechargeable t, CancellationToken ct)
+    {
+        if (t.Digest != null || string.IsNullOrEmpty(t.SommesUrl)) return;
+        try
+        {
+            var texte = await http.GetStringAsync(t.SommesUrl, ct);
+            foreach (var ligne in texte.Split('\n'))
+            {
+                var m = Regex.Match(ligne.Trim(), @"^([0-9a-fA-F]{64})\s+\*?(.+)$");
+                if (m.Success && string.Equals(Path.GetFileName(m.Groups[2].Value.Trim()), t.Nom, StringComparison.OrdinalIgnoreCase)) { t.Digest = "sha256:" + m.Groups[1].Value; return; }
+            }
+        }
+        catch (OperationCanceledException) { throw; }
+        catch (Exception ex) { Journal.Ecrire(ex, "lecture de SHA256SUMS"); }
     }
 
     // ---------------------------------------------------------------- téléchargement

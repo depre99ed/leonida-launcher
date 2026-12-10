@@ -147,12 +147,13 @@ sealed partial class Hote
         if (Garde.JeuEnCours(Runners)) throw new InvalidOperationException("Ferme le jeu avant de mettre à jour.");
         if (Banc.Actif) throw new InvalidOperationException("Un test automatique est en cours : attends sa fin ou annule-le.");
         var depot = r.Origine?.Depot ?? r.Github;
-        if (!r.EstLarp || r.Origine == null || string.IsNullOrEmpty(depot))
+        bool generique = !r.EstLarp;
+        if (!MajAutomatique(r) || string.IsNullOrEmpty(depot))
             throw new InvalidOperationException("Ce runner n'a pas été installé par le launcher : mets-le à jour avec son propre outil.");
         if (installation != null) throw new InvalidOperationException("Une installation est déjà en cours.");
-        var inst = r.X(r.Installation);
+        var inst = generique ? Path.GetDirectoryName(r.X(r.Exe)) : r.X(r.Installation);
         if (string.IsNullOrEmpty(inst) || !Directory.Exists(inst)) throw new DirectoryNotFoundException("Dossier du runner introuvable : " + inst);
-        if (!string.IsNullOrEmpty(r.Dossier) && !string.Equals(Path.GetFullPath(r.X(r.Dossier)).TrimEnd('\\'), Path.GetFullPath(inst).TrimEnd('\\'), StringComparison.OrdinalIgnoreCase))
+        if (!generique && !string.IsNullOrEmpty(r.Dossier) && !string.Equals(Path.GetFullPath(r.X(r.Dossier)).TrimEnd('\\'), Path.GetFullPath(inst).TrimEnd('\\'), StringComparison.OrdinalIgnoreCase))
             throw new InvalidOperationException("Ce runner range ses réglages à côté de son dossier de programme : mets-le à jour avec son propre outil.");
         installation = new CancellationTokenSource();
         var ct = installation.Token;
@@ -161,26 +162,48 @@ sealed partial class Hote
         try
         {
             Progres("recherche", "Recherche de la dernière version");
-            var choix = (await Installation.Github(depot, null, ct)).First();
+            var assets = await Installation.Github(depot, null, ct);
+            var choix = generique
+                ? assets.FirstOrDefault(x => string.Equals(x.Nom, r.Origine.Fichier, StringComparison.OrdinalIgnoreCase))
+                    ?? throw new InvalidOperationException($"La dernière version ne contient pas « {r.Origine.Fichier} » : rien n'a été changé.")
+                : assets.First();
+            if (generique) await Installation.ChercherSomme(choix, ct);
             Progres("telechargement", $"Téléchargement de {choix.Nom}", 0, choix.Taille);
             var archive = await Installation.Telecharger(choix, temp, (lu, total) => Progres("telechargement", $"Téléchargement de {choix.Nom}", lu, total), ct);
             Progres("decompression", "Décompression");
             if (Directory.Exists(neuf)) Directory.Delete(neuf, true);
             await Task.Run(() => Installation.Decompresser(archive, neuf), ct);
-            var (m2, _) = Installation.Reconnaitre(neuf, r.Nom, null);
-            if (!m2.EstLarp) throw new InvalidOperationException("La nouvelle version n'est pas une installation LARP reconnue.");
-            var verif = Registre.Copie(m2);
-            verif.Completer();
-            if (!verif.Installe) throw new InvalidOperationException("La nouvelle archive ne contient pas le programme du runner : rien n'a été changé.");
+            string racine;
+            if (generique)
+            {
+                // Racine = le dossier le moins profond qui contient le programme du runner. Rien n'est exécuté.
+                var exe = Path.GetFileName(r.X(r.Exe));
+                racine = Directory.EnumerateFiles(neuf, exe, SearchOption.AllDirectories).Select(Path.GetDirectoryName)
+                    .OrderBy(d => d.Length).FirstOrDefault()
+                    ?? throw new InvalidOperationException($"La nouvelle archive ne contient pas {exe} : rien n'a été changé.");
+            }
+            else
+            {
+                var (m2, _) = Installation.Reconnaitre(neuf, r.Nom, null);
+                if (!m2.EstLarp) throw new InvalidOperationException("La nouvelle version n'est pas une installation LARP reconnue.");
+                var verif = Registre.Copie(m2);
+                verif.Completer();
+                if (!verif.Installe) throw new InvalidOperationException("La nouvelle archive ne contient pas le programme du runner : rien n'a été changé.");
+                racine = m2.Installation;
+            }
 
             Progres("remplacement", "Installation de la nouvelle version");
             ct.ThrowIfCancellationRequested();
-            await Task.Run(() => Remplacement.Runner(inst, m2.Installation, () => Garde.JeuEnCours(Runners)));
+            await Task.Run(() => Remplacement.Runner(inst, racine, () => Garde.JeuEnCours(Runners), generique));
             r.Origine.Version = choix.Version;
             r.Origine.Fichier = choix.Nom;
             r.Origine.Lien = choix.Url;
             var copie = Json.Lire<Manifeste>(r.Source);
             copie.Origine = r.Origine;
+            // Même id et même dossier ; seule la version affichée change (« VODKA 0.4.15 » → « VODKA 0.4.16 »).
+            var ancienneV = Versions.Extraire(r.Nom);
+            var nouvelleV = Versions.Extraire(choix.Version);
+            if (generique && ancienneV != null && nouvelleV != null && !string.IsNullOrEmpty(copie.Nom)) copie.Nom = copie.Nom.Replace(ancienneV, nouvelleV);
             Json.Ecrire(r.Source, copie);
             Etat.MajDispo.Remove(r.Id);
             Majs.RemoveAll(m => m.Type == "runner" && m.Id == r.Id);

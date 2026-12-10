@@ -66,7 +66,7 @@ $message = [ordered]@{
             description = $texte
             color = 0xFF3D8B
             fields = $champsEmbed
-            footer = @{ text = $r.tagName }
+            footer = @{ text = 'v' + (($r.name -split ' ')[-1]) }
             timestamp = $r.publishedAt
         }
     )

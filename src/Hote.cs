@@ -62,6 +62,10 @@ sealed partial class Hote
         return Init();
     }
 
+    // Le launcher sait mettre ce runner à jour : LARP/T2 installé par lui, ou programme GitHub (VODKA…) venu d'un zip de release.
+    static bool MajAutomatique(Manifeste r) =>
+        r.Origine?.Depot != null && (r.EstLarp || (string.Equals(r.Origine.Type, "github", StringComparison.OrdinalIgnoreCase) && !string.IsNullOrEmpty(r.Origine.Fichier) && !string.IsNullOrEmpty(r.Exe)));
+
     object VueRunner(Manifeste r, Manifeste actif) => new
     {
         id = r.Id,
@@ -84,7 +88,7 @@ sealed partial class Hote
         console = r.ProfilConsole == "series-x" ? "Series X" : "Series S",
         testable = r.MoteurTest() != null,
         origine = r.Origine?.Type,
-        majAuto = r.EstLarp && (r.Origine?.Depot ?? null) != null,
+        majAuto = MajAutomatique(r),
     };
 
     public object Init()

@@ -69,7 +69,10 @@ static class Remplacement
     // contient bin). Sont gardés : les noms de GardesRunner et tout ce qui n'est pas dans la nouvelle archive (réglages ou fichiers du joueur).
     // Les anciens fichiers du programme sont d'abord mis de côté, puis les nouveaux posés ; au moindre échec, tout est remis comme avant.
     // « nouveau » est vidé de ce qui a été posé. Renvoie le nombre d'éléments remplacés.
-    public static int Runner(string installation, string nouveau, Func<bool> jeuEnCours = null)
+    // Runners d'autres auteurs (VODKA…) : en plus, les dossiers de runtimes copiés par le joueur restent tels quels.
+    public static readonly string[] GardesGenerique = { "D3D12", "dlss", "streamline", "mfg", "fsr" };
+
+    public static int Runner(string installation, string nouveau, Func<bool> jeuEnCours = null, bool generique = false)
     {
         installation = installation.TrimEnd('\\');
         var misDeCote = installation + ".maj-ancien";
@@ -80,7 +83,8 @@ static class Remplacement
                 if (!Directory.Exists(Path.Combine(installation, n)) && !File.Exists(Path.Combine(installation, n))) Deplacer(Path.Combine(misDeCote, n), Path.Combine(installation, n));
             Directory.Delete(misDeCote, true);
         }
-        var gardes = new HashSet<string>(GardesRunner, StringComparer.OrdinalIgnoreCase);
+        var gardes = new HashSet<string>(generique ? GardesRunner.Concat(GardesGenerique) : GardesRunner, StringComparer.OrdinalIgnoreCase);
+        if (generique) foreach (var n in Noms(installation)) if (n.EndsWith(".ini", StringComparison.OrdinalIgnoreCase)) gardes.Add(n);
         var anciens = new HashSet<string>(Noms(installation), StringComparer.OrdinalIgnoreCase);
         var neufs = Noms(nouveau);
         var aRemplacer = neufs.Where(n => anciens.Contains(n) && !gardes.Contains(n)).ToList();

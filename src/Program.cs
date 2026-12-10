@@ -46,7 +46,7 @@ static class Program
         if (rr >= 0 && rr + 3 < args.Length)
         {
             string resultat;
-            try { resultat = "remplacés : " + Remplacement.Runner(args[rr + 1], args[rr + 2]); }
+            try { resultat = "remplacés : " + Remplacement.Runner(args[rr + 1], args[rr + 2], null, rr + 4 < args.Length && args[rr + 4] == "generique"); }
             catch (Exception ex) { resultat = "ERREUR : " + ex.Message; Environment.ExitCode = 1; }
             File.WriteAllText(args[rr + 3], resultat, Json.Utf8);
             return;

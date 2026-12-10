@@ -429,6 +429,7 @@ window.TRAD_EN = {
     "Runner renommé.": "Runner renamed.",
     "Nom d'origine rétabli.": "Original name restored.",
     "Certains fichiers n'ont pas pu être supprimés (utilisés par un autre programme).": "Some files could not be deleted (in use by another program).",
+    "Supprimer le cache des shaders": "Delete shader cache",
     "Supprimer le cache des shaders ?": "Delete the shader cache?",
     "Supprimer les autres caches ?": "Delete the other caches?",
     "fichier": "file",

@@ -21,6 +21,8 @@ sealed class InfosTest { public string Exe, Cache, Donnees, Aide, Prechauffage; 
 sealed class Manifeste
 {
     public string Id, Nom, Version, Type, Moteur, Dossier, Installation, Exe, Arguments, DossierTravail, Plantages, DossierJeu, Github, Note;
+    // enveloppe : programme qui lance le moteur à sa place (ex. un profileur) ; il reçoit le chemin du moteur puis ses arguments.
+    public string Enveloppe;
     [JsonPropertyName("console")] public string ProfilConsole;
     [JsonPropertyName("fiche")] public string NomFiche;
     [JsonPropertyName("journal")] public string CheminJournal;
@@ -46,6 +48,7 @@ sealed class Manifeste
     {
         Type ??= "exe";
         ProfilConsole ??= "series-s";
+        if (EstVodka) CompleterVodka();
         if (!EstLarp) return;
         if (string.IsNullOrEmpty(Installation))
         {
@@ -66,6 +69,54 @@ sealed class Manifeste
             new() { Id = "lancement", Nom = "Lancement", Chemin = @"{dossier}\launcher.ini", Format = "kv", Definitions = EstT2 ? "lancement-t2" : "lancement-larp" },
             new() { Id = "options", Nom = "Options", Chemin = @"{installation}\options.ini", Format = "kv", Definitions = "options-larp" },
         };
+    }
+
+    // VODKA (skuza-oss/vodka) : même ligne de commande et mêmes variables LARP_* que larp.exe.
+    // Reconnu par son dépôt ou son programme ; aucun code de VODKA n'est utilisé ici.
+    [JsonIgnore] public bool EstVodka => !EstLarp && (
+        (Github ?? Origine?.Depot ?? "").Contains("skuza-oss/vodka", StringComparison.OrdinalIgnoreCase)
+        || string.Equals(Path.GetFileName(Exe ?? ""), "vodka.exe", StringComparison.OrdinalIgnoreCase));
+
+    void CompleterVodka()
+    {
+        DossierTravail ??= "{dossier}";
+        Processus ??= new ProcessusJeu { Nom = "vodka", Dossier = "{dossier}" };
+        Test ??= new InfosTest { Exe = @"{dossier}\vodka.exe", Cache = @"{dossier}\cache", Donnees = @"{dossier}\data" };
+        Variables ??= new();
+        foreach (var (k, v) in new[] { ("LARP_DATA_DIR", @"{dossier}\data"), ("LARP_CACHE_DIR", @"{dossier}\cache"), ("LARP_DLSS_PATH", @"{dossier}\dlss") })
+            if (!Variables.Keys.Any(x => string.Equals(x, k, StringComparison.OrdinalIgnoreCase))) Variables[k] = v;
+    }
+
+    // Dossier du moteur VODKA (celui de vodka.exe).
+    string DossierVodka() => Path.GetDirectoryName(X(Test?.Exe ?? Exe));
+
+    // D3D12\ et dlss\ sont indispensables à côté de vodka.exe : copiés (fichiers officiels identiques) depuis une
+    // installation LARP / T2's Daddy du launcher. Rien n'est téléchargé ni exécuté. Renvoie ce qui manque encore.
+    public List<string> PreparerVodka()
+    {
+        var manque = new List<string>();
+        var d = DossierVodka();
+        if (string.IsNullOrEmpty(d) || !Directory.Exists(d)) return manque;
+        foreach (var nom in new[] { "D3D12", "dlss" })
+        {
+            var cible = Path.Combine(d, nom);
+            if (Directory.Exists(cible) && Directory.EnumerateFiles(cible).Any()) continue;
+            try
+            {
+                var source = Registre.Charger().Where(r => r.EstLarp && r.Installe)
+                    .OrderByDescending(r => r.EstT2)
+                    .Select(r => Path.Combine(Path.GetDirectoryName(r.X(r.Exe)), nom))
+                    .FirstOrDefault(c => Directory.Exists(c) && Directory.EnumerateFiles(c).Any());
+                if (source != null)
+                {
+                    Directory.CreateDirectory(cible);
+                    foreach (var f in Directory.GetFiles(source)) File.Copy(f, Path.Combine(cible, Path.GetFileName(f)), false);
+                }
+            }
+            catch (Exception ex) { Journal.Ecrire(ex, "runtimes VODKA"); }
+            if (!Directory.Exists(cible) || !Directory.EnumerateFiles(cible).Any()) manque.Add(nom);
+        }
+        return manque;
     }
 
     public string X(string s)
@@ -155,15 +206,58 @@ sealed class Manifeste
     public string RaisonNonTestable()
     {
         if (MoteurTest() != null) return null;
+        if (EstVodka && Test != null && File.Exists(Joker(X(Test.Exe)) ?? ""))
+        {
+            var m = PreparerVodka();
+            if (m.Count > 0)
+                return Langue.T($"il manque {string.Join(" et ", m)} à côté de vodka.exe : copie ces dossiers depuis ton installation LARP ou T2's Daddy (dossier bin), ou depuis la version officielle de VODKA",
+                    $"{string.Join(" and ", m)} missing next to vodka.exe: copy them from your LARP or T2's Daddy install (bin folder), or from the official VODKA release");
+        }
         if (Test == null) return Langue.T("pas de moteur LARP à lancer directement", "no LARP engine to start directly");
         return string.IsNullOrEmpty(Test.Aide) ? Langue.T("moteur introuvable", "engine not found") : X(Test.Aide.Replace("{nom}", Nom ?? ""));
+    }
+
+    // Moteur de test : le motif tel quel, puis avec la version écrite dans le nom ou le dossier du runner
+    // (ex. « 1.4-pre-release-1.0 »), puis le dossier le plus récent qui commence par « majeur.mineur ».
+    string ChercherExeTest()
+    {
+        var exe = Joker(X(Test.Exe));
+        if (exe != null && File.Exists(exe)) return exe;
+        if (!Test.Exe.Contains("{version3}", StringComparison.OrdinalIgnoreCase)) return exe;
+        var avant = Version;
+        try
+        {
+            var candidats = new List<string>();
+            foreach (var texte in new[] { Id, Nom, Path.GetFileName((Dossier ?? "").TrimEnd('\\')), Path.GetFileNameWithoutExtension(Exe ?? "") })
+            {
+                var m = Regex.Match(texte ?? "", @"\d+(?:\.\d+)+(?:-[A-Za-z][A-Za-z0-9]*(?:[.-]\d+(?:\.\d+)*)*)?");
+                if (m.Success && !candidats.Contains(m.Value)) candidats.Add(m.Value);
+            }
+            foreach (var c in candidats)
+            {
+                Version = c;
+                var t = Joker(X(Test.Exe));
+                if (t != null && File.Exists(t)) return t;
+            }
+            // Dernier recours : « majeur.mineur » seulement.
+            var mm = Regex.Match(Version = avant ?? candidats.FirstOrDefault() ?? "", @"\d+(?:\.\d+)?").Value;
+            if (mm.Length > 0)
+            {
+                var motif = Test.Exe.Replace("{version3}", mm, StringComparison.OrdinalIgnoreCase);
+                var t = Joker(Programme.Choisir(Environment.ExpandEnvironmentVariables(motif)).Replace("{installation}", Installation ?? "").Replace("{dossier}", Dossier ?? ""));
+                if (t != null && File.Exists(t)) return t;
+            }
+        }
+        finally { Version = avant; }
+        return exe;
     }
 
     public (string exe, string cache, string donnees)? MoteurTest()
     {
         if (Test == null) return null;
-        var exe = Joker(X(Test.Exe));
+        var exe = ChercherExeTest();
         if (exe == null || !File.Exists(exe)) return null;
+        if (EstVodka && PreparerVodka().Count > 0) return null;
         var cache = Joker(X(Test.Cache)) ?? Path.Combine(Path.GetDirectoryName(Path.GetDirectoryName(exe)), "cache");
         var donnees = Joker(X(Test.Donnees));
         return donnees == null ? null : (exe, cache, donnees);
@@ -282,6 +376,9 @@ sealed class Manifeste
         return r;
     }
 
+    // Le moteur entre guillemets, précédé de l'enveloppe si le runner en a une.
+    string Envelopper(string exe) => string.IsNullOrEmpty(Enveloppe) ? $"\"{exe}\"" : $"\"{X(Enveloppe)}\" \"{exe}\"";
+
     public Process Lancer()
     {
         ProcessStartInfo psi;
@@ -301,7 +398,7 @@ sealed class Manifeste
             try { if (File.Exists(journal)) File.Copy(journal, Path.ChangeExtension(journal, ".precedent.log"), true); } catch { }
             psi = new ProcessStartInfo(Environment.GetEnvironmentVariable("ComSpec") ?? "cmd.exe")
             {
-                Arguments = $"/d /s /c \"\"{exe}\" {arguments} > \"{journal}\" 2>&1\"",
+                Arguments = $"/d /s /c \"{Envelopper(exe)} {arguments} > \"{journal}\" 2>&1\"",
                 WorkingDirectory = X(Installation),
                 UseShellExecute = false,
                 CreateNoWindow = true,
@@ -312,7 +409,9 @@ sealed class Manifeste
             var exe = X(Exe);
             if (string.IsNullOrEmpty(exe) || !File.Exists(exe)) throw new FileNotFoundException("Programme introuvable : " + exe);
             env = (Variables ?? new()).ToDictionary(kv => kv.Key, kv => X(kv.Value), StringComparer.OrdinalIgnoreCase);
-            psi = new ProcessStartInfo(exe, X(Arguments ?? ""))
+            if (EstVodka) PreparerVodka();
+            var args = string.IsNullOrWhiteSpace(Arguments) && EstVodka ? ArgumentsJeu(null, true) : X(Arguments ?? "");
+            psi = new ProcessStartInfo(exe, args)
             {
                 WorkingDirectory = X(DossierTravail) ?? Path.GetDirectoryName(exe),
                 UseShellExecute = false,
@@ -365,7 +464,7 @@ sealed class Manifeste
 
         var psi = new ProcessStartInfo(Environment.GetEnvironmentVariable("ComSpec") ?? "cmd.exe")
         {
-            Arguments = $"/d /s /c \"\"{moteur.exe}\" {arguments} > \"{journal}\" 2>&1\"",
+            Arguments = $"/d /s /c \"{Envelopper(moteur.exe)} {arguments} > \"{journal}\" 2>&1\"",
             WorkingDirectory = Path.GetDirectoryName(Path.GetDirectoryName(moteur.exe)),
             UseShellExecute = false,
             CreateNoWindow = true,
@@ -473,7 +572,7 @@ static class Detection
         if (nom.StartsWith("Causeway", StringComparison.OrdinalIgnoreCase))
         {
             var m = Json.Lire<Manifeste>(Path.Combine(Dossiers.Fiches, "modele-causeway.json")) ?? new Manifeste { Type = "exe", Nom = "Causeway" };
-            var v = Regex.Match(nom, @"(\d+(?:\.\d+)+)");
+            var v = Regex.Match(nom, @"(\d+(?:\.\d+)+(?:-[A-Za-z][A-Za-z0-9]*(?:[.-]\d+(?:\.\d+)*)*)?)");
             m.Dossier = dir;
             m.Exe = @"{dossier}\" + nom;
             m.Version = v.Success ? v.Groups[1].Value : m.Version;

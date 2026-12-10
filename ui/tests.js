@@ -146,7 +146,7 @@ function vueNouveauTest() {
 }
 
 const runnerOpt = id => S.tst.options?.runners.find(r => r.id === id);
-const nomRunnerOpt = r => r ? `${r.nom} ${r.version || ''}`.trim() : '—';
+const nomRunnerOpt = r => !r ? '—' : (r.version && !r.nom.includes(r.version) ? `${r.nom} ${r.version}` : r.nom);
 
 function choix(id, coche, libelle, sous, desactive, action, extra = '') {
   return `<button class="choix" role="checkbox" aria-checked="${coche}" data-a="${action}" data-id="${esc(id)}" ${extra} data-k="c-${action}-${esc(id)}" ${desactive ? 'disabled' : ''}>
@@ -163,7 +163,7 @@ function variantesFormulaire() {
   const o = S.tst.options;
   if (!o) return { v: [], raison: '' };
   if (f.type === 'runners') {
-    const v = f.runners.filter(id => runnerOpt(id)?.testable).map(id => ({ runner: id, etiquette: runnerOpt(id).nom }));
+    const v = f.runners.filter(id => runnerOpt(id)?.testable).map(id => ({ runner: id, etiquette: nomRunnerOpt(runnerOpt(id)) }));
     return { v, raison: v.length < 2 ? 'Choisis au moins deux runners.' : '' };
   }
   const r = runnerOpt(f.runner);
@@ -232,7 +232,11 @@ function formulaireTest() {
   const essais = v.length * f.passages;
   const min = Math.round(essais * (o.secondesParEssai || 200) / 60);
   const bloque = S.jeu.enCours ? 'Ferme le jeu avant de lancer un test.' : raison;
-  h += `<div class="lancer-test">
+  const recap = v.length ? `<div class="champ-test"><div class="titre-champ">Ce qui sera mesuré</div><div class="choix-liste">${v.map((x, i) => {
+    const ro = runnerOpt(x.runner);
+    return `<div class="choix"><span class="lettre" style="--c:${couleur(i)}">${String.fromCharCode(65 + i)}</span><span class="txt">${esc(nomRunnerOpt(ro))}${x.etiquette && x.etiquette !== nomRunnerOpt(ro) ? `<span class="sous"> · ${esc(x.etiquette)}</span>` : ''}</span></div>`;
+  }).join('')}</div></div>` : '';
+  h += recap + `<div class="lancer-test">
     <div><div class="resume-test">${essais ? `${plur(essais, 'essai')} · environ ${min} min` : '—'}</div>
       <p class="aide">${esc(bloque || `Chaque essai : chargement, ${o.dureesPhases?.immobile || 45} s immobile caméra tournée vers le décor, ${o.dureesPhases?.marche || 45} s en marchant, deux captures. Le PC doit rester libre.`)}</p></div>
     <button class="btn principal" data-a="lancerTest" data-k="lt" ${bloque ? 'disabled' : ''}>Lancer le test</button>
@@ -458,9 +462,9 @@ Object.assign(ACTIONS, {
     S.tst.f.presets = l.includes(id) ? l.filter(x => x !== id) : [...l, id];
     rendre();
   },
-  listeSauvegarde: el => ouvrirMenu(el, S.tst.options.runners.filter(r => r.testable).map(r => ({ l: nomRunnerOpt(r), id: r.id, coche: r.id === S.tst.f.sauvegarde })),
+  listeSauvegarde: el => ouvrirMenu(el, S.tst.options.runners.map(r => ({ l: nomRunnerOpt(r), id: r.id, coche: r.id === S.tst.f.sauvegarde, desactive: !r.testable, sous: r.testable ? '' : (r.raison || 'moteur introuvable') })),
     it => { S.tst.f.sauvegarde = it.id; rendre(); }),
-  listeRunnerTest: el => ouvrirMenu(el, S.tst.options.runners.filter(r => r.testable).map(r => ({ l: nomRunnerOpt(r), id: r.id, coche: r.id === S.tst.f.runner })),
+  listeRunnerTest: el => ouvrirMenu(el, S.tst.options.runners.map(r => ({ l: nomRunnerOpt(r), id: r.id, coche: r.id === S.tst.f.runner, desactive: !r.testable, sous: r.testable ? '' : (r.raison || 'moteur introuvable') })),
     it => {
       const f = S.tst.f;
       if (f.runner !== it.id) { f.runner = it.id; f.presets = ['']; f.reglage = null; f.a = f.b = null; }

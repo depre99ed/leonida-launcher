@@ -306,6 +306,9 @@ input[type="range"].defaut::-webkit-slider-thumb { background: var(--t3); }
 .btn.discret:hover:not(:disabled) { color: var(--t1); background: rgba(255, 255, 255, .06); }
 .btn.danger { background: var(--err); color: #fff; font-weight: 600; }
 .btn.danger:hover { background: #f37172; }
+.btn.vider-shaders { display: inline-flex; align-items: center; gap: 12px; }
+.btn.vider-shaders .num { font-weight: 500; opacity: .85; padding-left: 12px; border-left: 1px solid rgba(255,255,255,.35); }
+.btn.vider-shaders:disabled { opacity: .45; }
 .btn.petit { height: 30px; padding: 0 10px; font-size: 13px; }
 .btn:disabled { opacity: .45; }
 .btn.principal:disabled { opacity: 1; background: var(--s3); color: var(--t3); }

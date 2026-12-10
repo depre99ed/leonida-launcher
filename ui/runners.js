@@ -119,8 +119,11 @@ function ligneCache(r, c, type) {
     else if (S.tst.banc) sous = 'Un test est en cours : attends sa fin.';
     else if (!c.supprimable && c.raison) sous = esc(c.raison);
   }
+  const gros = sh && o && c.existe && c.etat === 'ok';
   const action = c && c.etat === 'erreur'
     ? `<button class="btn discret petit" data-a="recalculerCaches" data-k="rc-${esc(r.id)}">Réessayer</button>`
+    : gros
+    ? `<button class="btn danger vider-shaders" data-a="supprimerCache" data-id="${esc(r.id)}" data-type="${type}" data-k="sc-${esc(r.id)}-${type}" ${off ? 'disabled' : ''}><span>Supprimer le cache des shaders</span><span class="num">${esc(tailleCache(o))}</span></button>`
     : `<button class="btn discret petit" data-a="supprimerCache" data-id="${esc(r.id)}" data-type="${type}" data-k="sc-${esc(r.id)}-${type}" ${off ? 'disabled' : ''}>Supprimer…</button>`;
   return `<div class="rl">
     <span class="etiq">${etiq}</span>

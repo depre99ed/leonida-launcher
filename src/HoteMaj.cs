@@ -40,7 +40,7 @@ sealed partial class Hote
             return (new MajInfo
             {
                 Type = "runner", Id = r.Id, Nom = r.Nom, Installee = installee, Nouvelle = nouvelle, Notes = l[0].Corps, Taille = l[0].Taille,
-                Auto = r.EstLarp && r.Origine?.Depot != null,
+                Auto = MajAutomatique(r),
             }, null, nouvelle);
         }
         catch (Exception ex) { return (null, ex.Message, null); }
