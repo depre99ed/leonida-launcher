@@ -174,7 +174,7 @@ sealed partial class Hote
         try
         {
             Progres("recherche", "Recherche de la dernière version");
-            var assets = await Installation.Github(depot, null, ct);
+            var assets = await Installation.Github(depot, null, ct, t => new[] { Installation.NomPourTag(r.Origine?.Fichier, r.Origine?.Version, t) });
             var choix = generique
                 ? assets.FirstOrDefault(x => string.Equals(x.Nom, r.Origine.Fichier, StringComparison.OrdinalIgnoreCase))
                     ?? throw new InvalidOperationException($"La dernière version ne contient pas « {r.Origine.Fichier} » : rien n'a été changé.")

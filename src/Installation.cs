@@ -68,17 +68,60 @@ static class Installation
         using var r = await http.SendAsync(req, ct);
         var texte = await r.Content.ReadAsStringAsync(ct);
         if (!r.IsSuccessStatusCode)
-            throw new InvalidOperationException(r.StatusCode == System.Net.HttpStatusCode.NotFound ? "Introuvable (lien mort ou dépôt privé)." : $"Le site a répondu {(int)r.StatusCode}.");
+            throw new InvalidOperationException(r.StatusCode == System.Net.HttpStatusCode.NotFound ? "Introuvable (lien mort ou dépôt privé)."
+                : (int)r.StatusCode is 403 or 429 && req.RequestUri?.Host == "api.github.com" ? $"Le site a répondu {(int)r.StatusCode} : GitHub limite les demandes (60 par heure sans compte), réessaie dans quelques minutes."
+                : $"Le site a répondu {(int)r.StatusCode}.");
         return JsonNode.Parse(texte);
     }
 
-    public static async Task<List<Telechargeable>> Github(string depot, string tag, CancellationToken ct)
+    // Sans compte, l'API de GitHub limite chaque PC à 60 demandes par heure (réponse 403 ou 429). Plan B sans l'API :
+    // la page « latest » redirige vers le tag, et un fichier connu se télécharge à son adresse directe (sa somme SHA-256
+    // vient de SHA256SUMS.txt s'il est publié). nomsSansApi : les noms de fichiers attendus pour un tag donné.
+    static async Task<List<Telechargeable>> GithubSansApi(string depot, string tag, Func<string, IEnumerable<string>> nomsSansApi, CancellationToken ct)
+    {
+        if (tag == null)
+        {
+            using var h = new HttpClient(new HttpClientHandler { AllowAutoRedirect = false }) { Timeout = TimeSpan.FromSeconds(30) };
+            h.DefaultRequestHeaders.UserAgent.ParseAdd($"{Regex.Replace(Marque.Nom, @"[^A-Za-z0-9]", "")}/{Hote.Version}");
+            using var r = await h.GetAsync($"https://github.com/{depot}/releases/latest", ct);
+            var m = Regex.Match(r.Headers.Location?.ToString() ?? "", @"/releases/tag/([^/?#]+)");
+            if (!m.Success) throw new InvalidOperationException("GitHub limite les demandes pour le moment : réessaie dans quelques minutes.");
+            tag = Uri.UnescapeDataString(m.Groups[1].Value);
+        }
+        var l = nomsSansApi(tag).Where(n => !string.IsNullOrWhiteSpace(n)).Distinct(StringComparer.OrdinalIgnoreCase).Select(n => new Telechargeable
+        {
+            Nom = n, Url = $"https://github.com/{depot}/releases/download/{Uri.EscapeDataString(tag)}/{Uri.EscapeDataString(n)}",
+            Version = tag, Depot = depot, Type = "github", SommesUrl = $"https://github.com/{depot}/releases/download/{Uri.EscapeDataString(tag)}/SHA256SUMS.txt",
+        }).ToList();
+        if (l.Count == 0) throw new InvalidOperationException("GitHub limite les demandes pour le moment : réessaie dans quelques minutes.");
+        return l;
+    }
+
+    // Nom du fichier d'une autre version : la version écrite dans l'ancien nom est remplacée par celle du nouveau tag
+    // (« t2s-daddy-v1.6-windows-FULL.zip » → « t2s-daddy-v1.6.1-windows-FULL.zip » ; « vodka-win64.zip » reste tel quel).
+    public static string NomPourTag(string ancienNom, string ancienneVersion, string tag)
+    {
+        if (string.IsNullOrEmpty(ancienNom)) return null;
+        if (!string.IsNullOrEmpty(ancienneVersion) && ancienNom.Contains(ancienneVersion, StringComparison.OrdinalIgnoreCase))
+            return Regex.Replace(ancienNom, Regex.Escape(ancienneVersion), tag.Replace("$", "$$"), RegexOptions.IgnoreCase);
+        var sansV = ancienneVersion?.TrimStart('v', 'V');
+        if (!string.IsNullOrEmpty(sansV) && ancienNom.Contains(sansV, StringComparison.OrdinalIgnoreCase))
+            return Regex.Replace(ancienNom, Regex.Escape(sansV), tag.TrimStart('v', 'V').Replace("$", "$$"), RegexOptions.IgnoreCase);
+        return ancienNom;
+    }
+
+    public static async Task<List<Telechargeable>> Github(string depot, string tag, CancellationToken ct, Func<string, IEnumerable<string>> nomsSansApi = null)
     {
         var url = tag == null ? $"https://api.github.com/repos/{depot}/releases/latest" : $"https://api.github.com/repos/{depot}/releases/tags/{Uri.EscapeDataString(tag)}";
         var req = new HttpRequestMessage(HttpMethod.Get, url);
         req.Headers.Accept.ParseAdd("application/vnd.github+json");
         JsonNode j;
         try { j = await LireJson(req, ct); }
+        catch (InvalidOperationException ex) when (nomsSansApi != null && Regex.IsMatch(ex.Message, @"\b(403|429)\b"))
+        {
+            Journal.Ecrire($"GitHub limite l'API ({depot}) : téléchargement direct sans l'API.");
+            return await GithubSansApi(depot, tag, nomsSansApi, ct);
+        }
         catch (InvalidOperationException) when (tag == null)
         {
             // Pas de release « latest » (seulement des pré-versions) : la plus récente de la liste.

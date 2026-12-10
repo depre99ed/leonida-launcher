@@ -33,7 +33,7 @@ sealed partial class Hote
         try
         {
             if (!Regex.IsMatch(r.Github, @"^[\w.-]+/[\w.-]+$")) return (null, null, null);
-            var l = await Installation.Github(r.Github, null, ct);
+            var l = await Installation.Github(r.Github, null, ct, t => new[] { Installation.NomPourTag(r.Origine?.Fichier, r.Origine?.Version, t) });
             var nouvelle = Versions.Extraire(l[0].Version);
             var installee = VersionInstallee(r);
             if (nouvelle == null || installee == null || !PlusRecente(nouvelle, installee)) return (null, null, nouvelle);
@@ -51,7 +51,7 @@ sealed partial class Hote
     {
         try
         {
-            var l = await Installation.Github(Marque.Depot, null, ct);
+            var l = await Installation.Github(Marque.Depot, null, ct, t => new[] { $"{Regex.Replace(Marque.Nom.Trim(), @"\s+", "-")}-{t.TrimStart('v', 'V')}-portable.zip" });
             var zip = l.FirstOrDefault(x => x.Nom.EndsWith(".zip", StringComparison.OrdinalIgnoreCase) && x.Nom.Contains("portable", StringComparison.OrdinalIgnoreCase))
                 ?? l.FirstOrDefault(x => x.Nom.EndsWith(".zip", StringComparison.OrdinalIgnoreCase));
             var v = Versions.Extraire(zip?.Version);
