@@ -8,141 +8,1046 @@
     "avance": "Advanced"
   },
   "onglets": [
-    { "id": "image", "nom": "Graphics", "sections": [
-      { "nom": "Display" },
-      { "nom": "DLSS" },
-      { "nom": "Frame generation" },
-      { "nom": "Quality" },
-      { "nom": "Brightness" },
-      { "nom": "DLSS 5 (experimental)" }
-    ] },
-    { "id": "avance", "nom": "Advanced graphics (untested)", "sections": [
-      { "nom": "Shadows" },
-      { "nom": "Textures and distance" },
-      { "nom": "Water" },
-      { "nom": "Other" }
-    ] },
-    { "id": "commandes", "nom": "Controls", "sections": [
-      { "nom": "Gamepad" },
-      { "nom": "Camera and vehicle" }
-    ] },
-    { "id": "interface", "nom": "Interface", "sections": [
-      { "special": "f9" },
-      { "nom": "On-screen indicators" },
-      { "nom": "Game HUD" },
-      { "nom": "Language" }
-    ] },
-    { "id": "sauvegardes", "nom": "Saves", "sections": [
-      { "nom": "Save settings" }
-    ] },
-    { "id": "musique", "nom": "Music", "sections": [
-      { "nom": "Source and volume" },
-      { "nom": "Spotify" },
-      { "nom": "Folder" },
-      { "nom": "Keys and gestures" }
-    ] },
-    { "id": "runner", "nom": "Runner", "sections": [
-      { "nom": "Performance and memory" },
-      { "nom": "Advanced" }
-    ] }
+    {
+      "id": "image",
+      "nom": "Graphics",
+      "sections": [
+        {
+          "nom": "Display"
+        },
+        {
+          "nom": "DLSS"
+        },
+        {
+          "nom": "Frame generation"
+        },
+        {
+          "nom": "Quality"
+        },
+        {
+          "nom": "Brightness"
+        },
+        {
+          "nom": "DLSS 5 (experimental)"
+        }
+      ]
+    },
+    {
+      "id": "avance",
+      "nom": "Advanced graphics (untested)",
+      "sections": [
+        {
+          "nom": "Shadows"
+        },
+        {
+          "nom": "Textures and distance"
+        },
+        {
+          "nom": "Water"
+        },
+        {
+          "nom": "Other"
+        }
+      ]
+    },
+    {
+      "id": "commandes",
+      "nom": "Controls",
+      "sections": [
+        {
+          "nom": "Gamepad"
+        },
+        {
+          "nom": "Camera and vehicle"
+        }
+      ]
+    },
+    {
+      "id": "interface",
+      "nom": "Interface",
+      "sections": [
+        {
+          "special": "f9"
+        },
+        {
+          "nom": "On-screen indicators"
+        },
+        {
+          "nom": "Game HUD"
+        },
+        {
+          "nom": "Language"
+        }
+      ]
+    },
+    {
+      "id": "musique",
+      "nom": "Music",
+      "sections": [
+        {
+          "nom": "Source and volume"
+        },
+        {
+          "nom": "Spotify"
+        },
+        {
+          "nom": "Folder"
+        },
+        {
+          "nom": "Keys and gestures"
+        }
+      ]
+    },
+    {
+      "id": "runner",
+      "nom": "Runner",
+      "sections": [
+        {
+          "nom": "Performance and memory"
+        },
+        {
+          "nom": "Advanced"
+        }
+      ]
+    }
   ],
   "kv": {
     "lancement-t2": [
-      { "cle": "LARP_DLSS_PRESET", "nom": "DLSS model",
+      {
+        "cle": "LARP_DLSS_PRESET",
+        "nom": "DLSS model",
         "desc": "AI model that upscales the image (DLSS, NVIDIA). K by default (fastest on the bench, same picture); M (DLSS 4.5) is a little heavier; J is lighter; L aims at Ultra Performance. No effect without DLSS.",
-        "options": [ { "v": "", "l": "Default (K)" } ] },
-      { "cle": "LARP_DLSS_NR", "nom": "DLSS 5 (neural rendering)",
+        "options": [
+          {
+            "v": "",
+            "l": "Default (K)"
+          }
+        ]
+      },
+      {
+        "cle": "LARP_DLSS_NR",
+        "nom": "DLSS 5 (neural rendering)",
         "desc": "NVIDIA AI applied after DLSS: more realistic skin, reflections and light. Experimental, off by default. Uses more of the card (more watts); needs DLSS or DLAA. The settings below only apply when it is on.",
-        "options": [ { "v": "", "l": "Default (off)" }, { "v": "1", "l": "On" } ] },
-      { "cle": "LARP_DLSS_NR_INTENSITY", "nom": "DLSS 5: intensity",
+        "options": [
+          {
+            "v": "",
+            "l": "Default (off)"
+          },
+          {
+            "v": "1",
+            "l": "On"
+          }
+        ]
+      },
+      {
+        "cle": "LARP_DLSS_NR_INTENSITY",
+        "nom": "DLSS 5: intensity",
         "desc": "Strength of the effect. Higher changes the picture more, with more risk of artifacts on moving objects.",
-        "options": [ { "v": "", "l": "Default (0.35)" }, { "v": "0.2", "l": "Low (0.2)" }, { "v": "0.5", "l": "Medium (0.5)" }, { "v": "0.75", "l": "Strong (0.75)" }, { "v": "1", "l": "Maximum (1)" } ] },
-      { "cle": "LARP_DLSS_NR_SKIN", "nom": "DLSS 5: characters",
+        "options": [
+          {
+            "v": "",
+            "l": "Default (0.35)"
+          },
+          {
+            "v": "0.2",
+            "l": "Low (0.2)"
+          },
+          {
+            "v": "0.5",
+            "l": "Medium (0.5)"
+          },
+          {
+            "v": "0.75",
+            "l": "Strong (0.75)"
+          },
+          {
+            "v": "1",
+            "l": "Maximum (1)"
+          }
+        ]
+      },
+      {
+        "cle": "LARP_DLSS_NR_SKIN",
+        "nom": "DLSS 5: characters",
         "desc": "Effect on skin and faces.",
-        "options": [ { "v": "", "l": "Default (0.5)" }, { "v": "0", "l": "None (0)" }, { "v": "0.3", "l": "Light (0.3)" }, { "v": "0.7", "l": "Strong (0.7)" }, { "v": "1", "l": "Maximum (1)" } ] },
-      { "cle": "LARP_DLSS_NR_STRUCTURE", "nom": "DLSS 5: surface detail",
+        "options": [
+          {
+            "v": "",
+            "l": "Default (0.5)"
+          },
+          {
+            "v": "0",
+            "l": "None (0)"
+          },
+          {
+            "v": "0.3",
+            "l": "Light (0.3)"
+          },
+          {
+            "v": "0.7",
+            "l": "Strong (0.7)"
+          },
+          {
+            "v": "1",
+            "l": "Maximum (1)"
+          }
+        ]
+      },
+      {
+        "cle": "LARP_DLSS_NR_STRUCTURE",
+        "nom": "DLSS 5: surface detail",
         "desc": "Effect on materials: metal, paint, ground, walls.",
-        "options": [ { "v": "", "l": "Default (0.5)" }, { "v": "0", "l": "None (0)" }, { "v": "0.3", "l": "Light (0.3)" }, { "v": "0.7", "l": "Strong (0.7)" }, { "v": "1", "l": "Maximum (1)" } ] },
-      { "cle": "LARP_DLSS_NR_TONE", "nom": "DLSS 5: lighting",
+        "options": [
+          {
+            "v": "",
+            "l": "Default (0.5)"
+          },
+          {
+            "v": "0",
+            "l": "None (0)"
+          },
+          {
+            "v": "0.3",
+            "l": "Light (0.3)"
+          },
+          {
+            "v": "0.7",
+            "l": "Strong (0.7)"
+          },
+          {
+            "v": "1",
+            "l": "Maximum (1)"
+          }
+        ]
+      },
+      {
+        "cle": "LARP_DLSS_NR_TONE",
+        "nom": "DLSS 5: lighting",
         "desc": "Effect on light and colours. High values can shift colours.",
-        "options": [ { "v": "", "l": "Default (0.3)" }, { "v": "0", "l": "None (0)" }, { "v": "0.1", "l": "Light (0.1)" }, { "v": "0.5", "l": "Medium (0.5)" }, { "v": "0.7", "l": "Strong (0.7)" } ] },
-      { "cle": "LARP_DLSS_NR_NETWORK", "nom": "DLSS 5: network",
+        "options": [
+          {
+            "v": "",
+            "l": "Default (0.3)"
+          },
+          {
+            "v": "0",
+            "l": "None (0)"
+          },
+          {
+            "v": "0.1",
+            "l": "Light (0.1)"
+          },
+          {
+            "v": "0.5",
+            "l": "Medium (0.5)"
+          },
+          {
+            "v": "0.7",
+            "l": "Strong (0.7)"
+          }
+        ]
+      },
+      {
+        "cle": "LARP_DLSS_NR_NETWORK",
+        "nom": "DLSS 5: network",
         "desc": "B is lighter on the card; A is the full network, heavier.",
-        "options": [ { "v": "", "l": "Default (B, light)" }, { "v": "a", "l": "A, full" } ] },
-      { "cle": "LARP_DLSS_NR_MODEL", "nom": "DLSS 5: look",
+        "options": [
+          {
+            "v": "",
+            "l": "Default (B, light)"
+          },
+          {
+            "v": "a",
+            "l": "A, full"
+          }
+        ]
+      },
+      {
+        "cle": "LARP_DLSS_NR_MODEL",
+        "nom": "DLSS 5: look",
         "desc": "Three looks offered by NVIDIA (A, B, C).",
-        "options": [ { "v": "", "l": "Default (C)" }, { "v": "a", "l": "A" }, { "v": "b", "l": "B" } ] },
-      { "cle": "LARP_SHARPENING", "nom": "Sharpening of the upscaled image",
+        "options": [
+          {
+            "v": "",
+            "l": "Default (C)"
+          },
+          {
+            "v": "a",
+            "l": "A"
+          },
+          {
+            "v": "b",
+            "l": "B"
+          }
+        ]
+      },
+      {
+        "cle": "LARP_SHARPENING",
+        "nom": "Sharpening of the upscaled image",
         "desc": "Sharpens the picture after upscaling (FSR or DLSS). Too strong and edges get halos. No effect with the game's own upscaler.",
-        "options": [ { "v": "", "l": "Default (none)" }, { "v": "0.25", "l": "Light (0.25)" }, { "v": "0.5", "l": "Medium (0.5)" }, { "v": "0.75", "l": "Strong (0.75)" }, { "v": "1", "l": "Maximum (1)" } ] },
-      { "cle": "LARP_NO_TEARING", "nom": "Anti-pulse picture",
+        "options": [
+          {
+            "v": "",
+            "l": "Default (none)"
+          },
+          {
+            "v": "0.25",
+            "l": "Light (0.25)"
+          },
+          {
+            "v": "0.5",
+            "l": "Medium (0.5)"
+          },
+          {
+            "v": "0.75",
+            "l": "Strong (0.75)"
+          },
+          {
+            "v": "1",
+            "l": "Maximum (1)"
+          }
+        ]
+      },
+      {
+        "cle": "LARP_NO_TEARING",
+        "nom": "Anti-pulse picture",
         "desc": "Fixes a brightness pulse seen on some screens. Cost: no more FreeSync or G-SYNC, and up to one more frame of delay.",
-        "options": [ { "v": "", "l": "Default (no)" }, { "v": "1", "l": "Yes" } ] },
-      { "cle": "LARP_RECORD_PRIORITY", "nom": "Priority of the preparation threads",
+        "options": [
+          {
+            "v": "",
+            "l": "Default (no)"
+          },
+          {
+            "v": "1",
+            "l": "Yes"
+          }
+        ]
+      },
+      {
+        "cle": "LARP_RECORD_PRIORITY",
+        "nom": "Priority of the preparation threads",
         "desc": "Raises the priority of the threads that prepare graphics commands. Only useful when the processor limits the frame rate; can slow the rest of the PC.",
-        "options": [ { "v": "", "l": "Default (high)" }, { "v": "above", "l": "Above normal" }, { "v": "0", "l": "No" } ] },
-      { "cle": "LARP_REFLEX_SLEEP", "nom": "Reflex wait before each frame",
+        "options": [
+          {
+            "v": "",
+            "l": "Default (high)"
+          },
+          {
+            "v": "above",
+            "l": "Above normal"
+          },
+          {
+            "v": "0",
+            "l": "No"
+          }
+        ]
+      },
+      {
+        "cle": "LARP_REFLEX_SLEEP",
+        "nom": "Reflex wait before each frame",
         "desc": "Yes by default: cuts controller-to-screen delay. No can give a little more throughput, but up to one more frame of delay. Untested on Windows.",
-        "options": [ { "v": "", "l": "Default (yes)" }, { "v": "0", "l": "No" } ] },
-      { "cle": "LARP_ALLOCATOR_LIFE", "nom": "Recycling of command memory",
+        "options": [
+          {
+            "v": "",
+            "l": "Default (yes)"
+          },
+          {
+            "v": "0",
+            "l": "No"
+          }
+        ]
+      },
+      {
+        "cle": "LARP_ALLOCATOR_LIFE",
+        "nom": "Recycling of command memory",
         "desc": "Stops graphics memory from creeping up over a long session (+0.8 GB per 15 min without, flat with). Measured on AMD under Linux only.",
-        "options": [ { "v": "", "l": "Default (yes, 256)" }, { "v": "0", "l": "No" } ] },
-      { "cle": "LARP_SAVE_ASSIST", "nom": "Save assistant",
-        "desc": "A controller chord (LB + RB + D-pad down, 1 s) or a key asks the game to save, and it offers one if you haven't saved in a while.",
-        "options": [ { "v": "", "l": "Default (no)" }, { "v": "1", "l": "On" }, { "v": "observe", "l": "Observe only" } ] },
-      { "cle": "LARP_SAVE_PROMPT_MIN", "nom": "Save proposal",
-        "desc": "Minutes without a save before the game offers one. No effect if the assistant is off.",
-        "options": [ { "v": "", "l": "Default (15 min)" }, { "v": "0", "l": "Never" } ] },
-      { "cle": "LARP_SAVE_KEY", "nom": "Save key",
-        "desc": "Keyboard equivalent of the controller chord. F5 to F10 are already used by the game: the runner then falls back to F11.",
-        "options": [ { "v": "", "l": "Default (F11)" }, { "v": "F12", "l": "F12" }, { "v": "none", "l": "None" } ] },
-      { "cle": "LARP_PIPELINE_PROGRESS", "nom": "Pipeline compilation display",
+        "options": [
+          {
+            "v": "",
+            "l": "Default (yes, 256)"
+          },
+          {
+            "v": "0",
+            "l": "No"
+          }
+        ]
+      },
+      {
+        "cle": "LARP_PIPELINE_PROGRESS",
+        "nom": "Pipeline compilation display",
         "desc": "On-screen indicator while the game prepares its graphics pipelines (first launch, after an update or a driver change). Discreet: a small indicator. Shown: more detail. Hidden: nothing on screen.",
-        "options": [ { "v": "", "l": "Discreet (default)" }, { "v": "full", "l": "Shown" }, { "v": "off", "l": "Hidden" } ] },
-      { "cle": "LARP_DLSS_NR_AUTOMASK", "nom": "DLSS 5: auto mask",
+        "options": [
+          {
+            "v": "",
+            "l": "Discreet (default)"
+          },
+          {
+            "v": "full",
+            "l": "Shown"
+          },
+          {
+            "v": "off",
+            "l": "Hidden"
+          }
+        ]
+      },
+      {
+        "cle": "LARP_DLSS_NR_AUTOMASK",
+        "nom": "DLSS 5: auto mask",
         "desc": "The AI finds characters by itself. No effect if DLSS 5 is off.",
-        "options": [ { "v": "", "l": "Default (yes)" }, { "v": "0", "l": "No" } ] },
-      { "cle": "LARP_RADIO_MUSIC", "nom": "Music mode",
+        "options": [
+          {
+            "v": "",
+            "l": "Default (yes)"
+          },
+          {
+            "v": "0",
+            "l": "No"
+          }
+        ]
+      },
+      {
+        "cle": "LARP_RADIO_MUSIC",
+        "nom": "Music mode",
         "desc": "Replaces the game's radio with your music (Spotify or the files of a folder). In a vehicle, the mode key turns it on and off. The music pauses when you get out, in menus and the map, in cut scenes and when the game's radio is off.",
-        "options": [ { "v": "", "l": "Default (no)" }, { "v": "1", "l": "Yes" } ] },
-      { "cle": "LARP_RADIO_SOURCE", "nom": "Music source",
+        "options": [
+          {
+            "v": "",
+            "l": "Default (no)"
+          },
+          {
+            "v": "1",
+            "l": "Yes"
+          }
+        ]
+      },
+      {
+        "cle": "LARP_RADIO_SOURCE",
+        "nom": "Music source",
         "desc": "Where the music comes from. Auto: Spotify if it runs, otherwise the folder. Spotify: the desktop app, installed and signed in. Folder: your MP3, FLAC, OGG, WAV or M4A files. Nothing is downloaded.",
-        "options": [ { "v": "", "l": "Auto" }, { "v": "spotify", "l": "Spotify" }, { "v": "dossier", "l": "Folder" } ] },
-      { "cle": "LARP_RADIO_VOLUME", "nom": "Music volume",
-        "desc": "Base volume, from 0 to 100 (70 by default). For Spotify it is its volume in Windows' mixer (never the main volume), put back as it was when the game ends." },
-      { "cle": "LARP_RADIO_SHUFFLE", "nom": "Shuffle",
+        "options": [
+          {
+            "v": "",
+            "l": "Auto"
+          },
+          {
+            "v": "spotify",
+            "l": "Spotify"
+          },
+          {
+            "v": "dossier",
+            "l": "Folder"
+          }
+        ]
+      },
+      {
+        "cle": "LARP_RADIO_VOLUME",
+        "nom": "Music volume",
+        "desc": "Base volume, from 0 to 100 (70 by default). For Spotify it is its volume in Windows' mixer (never the main volume), put back as it was when the game ends."
+      },
+      {
+        "cle": "LARP_RADIO_SHUFFLE",
+        "nom": "Shuffle",
         "desc": "Shuffles the order of the tracks (Spotify: asked of the app; folder: every file once per round).",
-        "options": [ { "v": "", "l": "Default (no)" }, { "v": "1", "l": "Yes" } ] },
-      { "cle": "LARP_RADIO_TITLE", "nom": "Title shown on change",
+        "options": [
+          {
+            "v": "",
+            "l": "Default (no)"
+          },
+          {
+            "v": "1",
+            "l": "Yes"
+          }
+        ]
+      },
+      {
+        "cle": "LARP_RADIO_TITLE",
+        "nom": "Title shown on change",
         "desc": "Shows the title on screen when the music changes.",
-        "options": [ { "v": "", "l": "Default (yes)" }, { "v": "0", "l": "No" } ] },
-      { "cle": "LARP_SPOTIFY_SOURCE", "nom": "Liked songs or playlist",
+        "options": [
+          {
+            "v": "",
+            "l": "Default (yes)"
+          },
+          {
+            "v": "0",
+            "l": "No"
+          }
+        ]
+      },
+      {
+        "cle": "LARP_SPOTIFY_SOURCE",
+        "nom": "Liked songs or playlist",
         "desc": "Empty: your liked songs. Otherwise paste a Spotify playlist link (open.spotify.com/playlist/… or spotify:playlist:…): the launcher saves it as spotify:playlist:identifier. No effect if the source is Folder.",
-        "placeholder": "Liked songs" },
-      { "cle": "LARP_MUSIC_DIR", "nom": "Music folder",
+        "placeholder": "Liked songs"
+      },
+      {
+        "cle": "LARP_MUSIC_DIR",
+        "nom": "Music folder",
         "desc": "The folder of your audio files, sub-folders included. Empty: the « musique » folder in the runner's root folder (created when opened if missing). Nothing is copied or downloaded. No effect if the source is Spotify.",
-        "placeholder": "The runner's « musique » folder" },
-      { "cle": "LARP_RADIO_MODE_KEY", "nom": "Mode key",
+        "placeholder": "The runner's « musique » folder"
+      },
+      {
+        "cle": "LARP_RADIO_MODE_KEY",
+        "nom": "Mode key",
         "desc": "In a vehicle: turns the music mode on and off. F5 to F12 are already used by the runner.",
-        "options": [ { "v": "", "l": "Default (F3)" }, { "v": "F1", "l": "F1" }, { "v": "F2", "l": "F2" }, { "v": "F4", "l": "F4" }, { "v": "none", "l": "None" } ] },
-      { "cle": "LARP_RADIO_NEXT_KEY", "nom": "Next track key",
+        "options": [
+          {
+            "v": "",
+            "l": "Default (F3)"
+          },
+          {
+            "v": "F1",
+            "l": "F1"
+          },
+          {
+            "v": "F2",
+            "l": "F2"
+          },
+          {
+            "v": "F4",
+            "l": "F4"
+          },
+          {
+            "v": "none",
+            "l": "None"
+          }
+        ]
+      },
+      {
+        "cle": "LARP_RADIO_NEXT_KEY",
+        "nom": "Next track key",
         "desc": "In a vehicle, mode on: skips to the next track.",
-        "options": [ { "v": "", "l": "Default (F2)" }, { "v": "F1", "l": "F1" }, { "v": "F3", "l": "F3" }, { "v": "F4", "l": "F4" }, { "v": "none", "l": "None" } ] },
-      { "cle": "LARP_RADIO_PREV_KEY", "nom": "Previous track key",
+        "options": [
+          {
+            "v": "",
+            "l": "Default (F2)"
+          },
+          {
+            "v": "F1",
+            "l": "F1"
+          },
+          {
+            "v": "F3",
+            "l": "F3"
+          },
+          {
+            "v": "F4",
+            "l": "F4"
+          },
+          {
+            "v": "none",
+            "l": "None"
+          }
+        ]
+      },
+      {
+        "cle": "LARP_RADIO_PREV_KEY",
+        "nom": "Previous track key",
         "desc": "In a vehicle, mode on: goes back to the previous track.",
-        "options": [ { "v": "", "l": "Default (F1)" }, { "v": "F2", "l": "F2" }, { "v": "F3", "l": "F3" }, { "v": "F4", "l": "F4" }, { "v": "none", "l": "None" } ] },
-      { "cle": "LARP_RADIO_PAD_MODE", "nom": "Pad gesture: mode",
+        "options": [
+          {
+            "v": "",
+            "l": "Default (F1)"
+          },
+          {
+            "v": "F2",
+            "l": "F2"
+          },
+          {
+            "v": "F3",
+            "l": "F3"
+          },
+          {
+            "v": "F4",
+            "l": "F4"
+          },
+          {
+            "v": "none",
+            "l": "None"
+          }
+        ]
+      },
+      {
+        "cle": "LARP_RADIO_PAD_MODE",
+        "nom": "Pad gesture: mode",
         "desc": "Gesture that turns the mode on and off in a vehicle. A short press is under 0.25 s. LB and RB are excluded (weapon wheel and shot). To be confirmed in play.",
-        "options": [ { "v": "", "l": "Default (D-pad down, double press)" }, { "v": "dup-single", "l": "D-pad up, short press" }, { "v": "dup-double", "l": "D-pad up, double press" }, { "v": "dup-long", "l": "D-pad up, long press" }, { "v": "ddown-single", "l": "D-pad down, short press" }, { "v": "ddown-long", "l": "D-pad down, long press" }, { "v": "dleft-single", "l": "D-pad left, short press" }, { "v": "dleft-double", "l": "D-pad left, double press" }, { "v": "dleft-long", "l": "D-pad left, long press" }, { "v": "dright-single", "l": "D-pad right, short press" }, { "v": "dright-double", "l": "D-pad right, double press" }, { "v": "dright-long", "l": "D-pad right, long press" }, { "v": "a-single", "l": "A, short press" }, { "v": "a-double", "l": "A, double press" }, { "v": "a-long", "l": "A, long press" }, { "v": "b-single", "l": "B, short press" }, { "v": "b-double", "l": "B, double press" }, { "v": "b-long", "l": "B, long press" }, { "v": "x-single", "l": "X, short press" }, { "v": "x-double", "l": "X, double press" }, { "v": "x-long", "l": "X, long press" }, { "v": "y-single", "l": "Y, short press" }, { "v": "y-double", "l": "Y, double press" }, { "v": "y-long", "l": "Y, long press" }, { "v": "l3-single", "l": "L3, short press" }, { "v": "l3-double", "l": "L3, double press" }, { "v": "l3-long", "l": "L3, long press" }, { "v": "r3-single", "l": "R3, short press" }, { "v": "r3-double", "l": "R3, double press" }, { "v": "r3-long", "l": "R3, long press" }, { "v": "view-single", "l": "View, short press" }, { "v": "view-double", "l": "View, double press" }, { "v": "view-long", "l": "View, long press" }, { "v": "menu-single", "l": "Menu, short press" }, { "v": "menu-double", "l": "Menu, double press" }, { "v": "menu-long", "l": "Menu, long press" }, { "v": "none", "l": "None" } ] },
-      { "cle": "LARP_RADIO_PAD_NEXT", "nom": "Pad gesture: next track",
+        "options": [
+          {
+            "v": "",
+            "l": "Default (D-pad down, double press)"
+          },
+          {
+            "v": "dup-single",
+            "l": "D-pad up, short press"
+          },
+          {
+            "v": "dup-double",
+            "l": "D-pad up, double press"
+          },
+          {
+            "v": "dup-long",
+            "l": "D-pad up, long press"
+          },
+          {
+            "v": "ddown-single",
+            "l": "D-pad down, short press"
+          },
+          {
+            "v": "ddown-long",
+            "l": "D-pad down, long press"
+          },
+          {
+            "v": "dleft-single",
+            "l": "D-pad left, short press"
+          },
+          {
+            "v": "dleft-double",
+            "l": "D-pad left, double press"
+          },
+          {
+            "v": "dleft-long",
+            "l": "D-pad left, long press"
+          },
+          {
+            "v": "dright-single",
+            "l": "D-pad right, short press"
+          },
+          {
+            "v": "dright-double",
+            "l": "D-pad right, double press"
+          },
+          {
+            "v": "dright-long",
+            "l": "D-pad right, long press"
+          },
+          {
+            "v": "a-single",
+            "l": "A, short press"
+          },
+          {
+            "v": "a-double",
+            "l": "A, double press"
+          },
+          {
+            "v": "a-long",
+            "l": "A, long press"
+          },
+          {
+            "v": "b-single",
+            "l": "B, short press"
+          },
+          {
+            "v": "b-double",
+            "l": "B, double press"
+          },
+          {
+            "v": "b-long",
+            "l": "B, long press"
+          },
+          {
+            "v": "x-single",
+            "l": "X, short press"
+          },
+          {
+            "v": "x-double",
+            "l": "X, double press"
+          },
+          {
+            "v": "x-long",
+            "l": "X, long press"
+          },
+          {
+            "v": "y-single",
+            "l": "Y, short press"
+          },
+          {
+            "v": "y-double",
+            "l": "Y, double press"
+          },
+          {
+            "v": "y-long",
+            "l": "Y, long press"
+          },
+          {
+            "v": "l3-single",
+            "l": "L3, short press"
+          },
+          {
+            "v": "l3-double",
+            "l": "L3, double press"
+          },
+          {
+            "v": "l3-long",
+            "l": "L3, long press"
+          },
+          {
+            "v": "r3-single",
+            "l": "R3, short press"
+          },
+          {
+            "v": "r3-double",
+            "l": "R3, double press"
+          },
+          {
+            "v": "r3-long",
+            "l": "R3, long press"
+          },
+          {
+            "v": "view-single",
+            "l": "View, short press"
+          },
+          {
+            "v": "view-double",
+            "l": "View, double press"
+          },
+          {
+            "v": "view-long",
+            "l": "View, long press"
+          },
+          {
+            "v": "menu-single",
+            "l": "Menu, short press"
+          },
+          {
+            "v": "menu-double",
+            "l": "Menu, double press"
+          },
+          {
+            "v": "menu-long",
+            "l": "Menu, long press"
+          },
+          {
+            "v": "none",
+            "l": "None"
+          }
+        ]
+      },
+      {
+        "cle": "LARP_RADIO_PAD_NEXT",
+        "nom": "Pad gesture: next track",
         "desc": "Gesture for the next track (mode on, in a vehicle). To be confirmed in play.",
-        "options": [ { "v": "", "l": "Default (R3, short press)" }, { "v": "dup-single", "l": "D-pad up, short press" }, { "v": "dup-double", "l": "D-pad up, double press" }, { "v": "dup-long", "l": "D-pad up, long press" }, { "v": "ddown-single", "l": "D-pad down, short press" }, { "v": "ddown-double", "l": "D-pad down, double press" }, { "v": "ddown-long", "l": "D-pad down, long press" }, { "v": "dleft-single", "l": "D-pad left, short press" }, { "v": "dleft-double", "l": "D-pad left, double press" }, { "v": "dleft-long", "l": "D-pad left, long press" }, { "v": "dright-single", "l": "D-pad right, short press" }, { "v": "dright-double", "l": "D-pad right, double press" }, { "v": "dright-long", "l": "D-pad right, long press" }, { "v": "a-single", "l": "A, short press" }, { "v": "a-double", "l": "A, double press" }, { "v": "a-long", "l": "A, long press" }, { "v": "b-single", "l": "B, short press" }, { "v": "b-double", "l": "B, double press" }, { "v": "b-long", "l": "B, long press" }, { "v": "x-single", "l": "X, short press" }, { "v": "x-double", "l": "X, double press" }, { "v": "x-long", "l": "X, long press" }, { "v": "y-single", "l": "Y, short press" }, { "v": "y-double", "l": "Y, double press" }, { "v": "y-long", "l": "Y, long press" }, { "v": "l3-single", "l": "L3, short press" }, { "v": "l3-double", "l": "L3, double press" }, { "v": "l3-long", "l": "L3, long press" }, { "v": "r3-double", "l": "R3, double press" }, { "v": "r3-long", "l": "R3, long press" }, { "v": "view-single", "l": "View, short press" }, { "v": "view-double", "l": "View, double press" }, { "v": "view-long", "l": "View, long press" }, { "v": "menu-single", "l": "Menu, short press" }, { "v": "menu-double", "l": "Menu, double press" }, { "v": "menu-long", "l": "Menu, long press" }, { "v": "none", "l": "None" } ] },
-      { "cle": "LARP_RADIO_PAD_PREV", "nom": "Pad gesture: previous track",
+        "options": [
+          {
+            "v": "",
+            "l": "Default (R3, short press)"
+          },
+          {
+            "v": "dup-single",
+            "l": "D-pad up, short press"
+          },
+          {
+            "v": "dup-double",
+            "l": "D-pad up, double press"
+          },
+          {
+            "v": "dup-long",
+            "l": "D-pad up, long press"
+          },
+          {
+            "v": "ddown-single",
+            "l": "D-pad down, short press"
+          },
+          {
+            "v": "ddown-double",
+            "l": "D-pad down, double press"
+          },
+          {
+            "v": "ddown-long",
+            "l": "D-pad down, long press"
+          },
+          {
+            "v": "dleft-single",
+            "l": "D-pad left, short press"
+          },
+          {
+            "v": "dleft-double",
+            "l": "D-pad left, double press"
+          },
+          {
+            "v": "dleft-long",
+            "l": "D-pad left, long press"
+          },
+          {
+            "v": "dright-single",
+            "l": "D-pad right, short press"
+          },
+          {
+            "v": "dright-double",
+            "l": "D-pad right, double press"
+          },
+          {
+            "v": "dright-long",
+            "l": "D-pad right, long press"
+          },
+          {
+            "v": "a-single",
+            "l": "A, short press"
+          },
+          {
+            "v": "a-double",
+            "l": "A, double press"
+          },
+          {
+            "v": "a-long",
+            "l": "A, long press"
+          },
+          {
+            "v": "b-single",
+            "l": "B, short press"
+          },
+          {
+            "v": "b-double",
+            "l": "B, double press"
+          },
+          {
+            "v": "b-long",
+            "l": "B, long press"
+          },
+          {
+            "v": "x-single",
+            "l": "X, short press"
+          },
+          {
+            "v": "x-double",
+            "l": "X, double press"
+          },
+          {
+            "v": "x-long",
+            "l": "X, long press"
+          },
+          {
+            "v": "y-single",
+            "l": "Y, short press"
+          },
+          {
+            "v": "y-double",
+            "l": "Y, double press"
+          },
+          {
+            "v": "y-long",
+            "l": "Y, long press"
+          },
+          {
+            "v": "l3-single",
+            "l": "L3, short press"
+          },
+          {
+            "v": "l3-double",
+            "l": "L3, double press"
+          },
+          {
+            "v": "l3-long",
+            "l": "L3, long press"
+          },
+          {
+            "v": "r3-double",
+            "l": "R3, double press"
+          },
+          {
+            "v": "r3-long",
+            "l": "R3, long press"
+          },
+          {
+            "v": "view-single",
+            "l": "View, short press"
+          },
+          {
+            "v": "view-double",
+            "l": "View, double press"
+          },
+          {
+            "v": "view-long",
+            "l": "View, long press"
+          },
+          {
+            "v": "menu-single",
+            "l": "Menu, short press"
+          },
+          {
+            "v": "menu-double",
+            "l": "Menu, double press"
+          },
+          {
+            "v": "menu-long",
+            "l": "Menu, long press"
+          },
+          {
+            "v": "none",
+            "l": "None"
+          }
+        ]
+      },
+      {
+        "cle": "LARP_RADIO_PAD_PREV",
+        "nom": "Pad gesture: previous track",
         "desc": "Gesture for the previous track (mode on, in a vehicle). To be confirmed in play.",
-        "options": [ { "v": "", "l": "Default (R3, double press)" }, { "v": "dup-single", "l": "D-pad up, short press" }, { "v": "dup-double", "l": "D-pad up, double press" }, { "v": "dup-long", "l": "D-pad up, long press" }, { "v": "ddown-single", "l": "D-pad down, short press" }, { "v": "ddown-double", "l": "D-pad down, double press" }, { "v": "ddown-long", "l": "D-pad down, long press" }, { "v": "dleft-single", "l": "D-pad left, short press" }, { "v": "dleft-double", "l": "D-pad left, double press" }, { "v": "dleft-long", "l": "D-pad left, long press" }, { "v": "dright-single", "l": "D-pad right, short press" }, { "v": "dright-double", "l": "D-pad right, double press" }, { "v": "dright-long", "l": "D-pad right, long press" }, { "v": "a-single", "l": "A, short press" }, { "v": "a-double", "l": "A, double press" }, { "v": "a-long", "l": "A, long press" }, { "v": "b-single", "l": "B, short press" }, { "v": "b-double", "l": "B, double press" }, { "v": "b-long", "l": "B, long press" }, { "v": "x-single", "l": "X, short press" }, { "v": "x-double", "l": "X, double press" }, { "v": "x-long", "l": "X, long press" }, { "v": "y-single", "l": "Y, short press" }, { "v": "y-double", "l": "Y, double press" }, { "v": "y-long", "l": "Y, long press" }, { "v": "l3-single", "l": "L3, short press" }, { "v": "l3-double", "l": "L3, double press" }, { "v": "l3-long", "l": "L3, long press" }, { "v": "r3-single", "l": "R3, short press" }, { "v": "r3-long", "l": "R3, long press" }, { "v": "view-single", "l": "View, short press" }, { "v": "view-double", "l": "View, double press" }, { "v": "view-long", "l": "View, long press" }, { "v": "menu-single", "l": "Menu, short press" }, { "v": "menu-double", "l": "Menu, double press" }, { "v": "menu-long", "l": "Menu, long press" }, { "v": "none", "l": "None" } ] },
-      { "cle": "LARP_CARD_TIMES", "nom": "Time of each graphics pass",
+        "options": [
+          {
+            "v": "",
+            "l": "Default (R3, double press)"
+          },
+          {
+            "v": "dup-single",
+            "l": "D-pad up, short press"
+          },
+          {
+            "v": "dup-double",
+            "l": "D-pad up, double press"
+          },
+          {
+            "v": "dup-long",
+            "l": "D-pad up, long press"
+          },
+          {
+            "v": "ddown-single",
+            "l": "D-pad down, short press"
+          },
+          {
+            "v": "ddown-double",
+            "l": "D-pad down, double press"
+          },
+          {
+            "v": "ddown-long",
+            "l": "D-pad down, long press"
+          },
+          {
+            "v": "dleft-single",
+            "l": "D-pad left, short press"
+          },
+          {
+            "v": "dleft-double",
+            "l": "D-pad left, double press"
+          },
+          {
+            "v": "dleft-long",
+            "l": "D-pad left, long press"
+          },
+          {
+            "v": "dright-single",
+            "l": "D-pad right, short press"
+          },
+          {
+            "v": "dright-double",
+            "l": "D-pad right, double press"
+          },
+          {
+            "v": "dright-long",
+            "l": "D-pad right, long press"
+          },
+          {
+            "v": "a-single",
+            "l": "A, short press"
+          },
+          {
+            "v": "a-double",
+            "l": "A, double press"
+          },
+          {
+            "v": "a-long",
+            "l": "A, long press"
+          },
+          {
+            "v": "b-single",
+            "l": "B, short press"
+          },
+          {
+            "v": "b-double",
+            "l": "B, double press"
+          },
+          {
+            "v": "b-long",
+            "l": "B, long press"
+          },
+          {
+            "v": "x-single",
+            "l": "X, short press"
+          },
+          {
+            "v": "x-double",
+            "l": "X, double press"
+          },
+          {
+            "v": "x-long",
+            "l": "X, long press"
+          },
+          {
+            "v": "y-single",
+            "l": "Y, short press"
+          },
+          {
+            "v": "y-double",
+            "l": "Y, double press"
+          },
+          {
+            "v": "y-long",
+            "l": "Y, long press"
+          },
+          {
+            "v": "l3-single",
+            "l": "L3, short press"
+          },
+          {
+            "v": "l3-double",
+            "l": "L3, double press"
+          },
+          {
+            "v": "l3-long",
+            "l": "L3, long press"
+          },
+          {
+            "v": "r3-single",
+            "l": "R3, short press"
+          },
+          {
+            "v": "r3-long",
+            "l": "R3, long press"
+          },
+          {
+            "v": "view-single",
+            "l": "View, short press"
+          },
+          {
+            "v": "view-double",
+            "l": "View, double press"
+          },
+          {
+            "v": "view-long",
+            "l": "View, long press"
+          },
+          {
+            "v": "menu-single",
+            "l": "Menu, short press"
+          },
+          {
+            "v": "menu-double",
+            "l": "Menu, double press"
+          },
+          {
+            "v": "menu-long",
+            "l": "Menu, long press"
+          },
+          {
+            "v": "none",
+            "l": "None"
+          }
+        ]
+      },
+      {
+        "cle": "LARP_CARD_TIMES",
+        "nom": "Time of each graphics pass",
         "desc": "Writes the card's time for each graphics pass to the log. For diagnosing a slowdown; may cost a little performance.",
-        "options": [ { "v": "", "l": "Default (no)" }, { "v": "1", "l": "Yes" } ] }
+        "options": [
+          {
+            "v": "",
+            "l": "Default (no)"
+          },
+          {
+            "v": "1",
+            "l": "Yes"
+          }
+        ]
+      }
     ]
   }
 }

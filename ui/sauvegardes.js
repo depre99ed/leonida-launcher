@@ -93,6 +93,8 @@ function groupeSauv(e, jeuEnCours) {
 }
 
 function reglagesSauv(g) {
+  // L'assistant de sauvegarde du runner (sauvegarde rapide, rappel) a été retiré : plus de réglages ici.
+  return '';
   const r = g.reglages;
   // T2's Daddy : réglages écrits dans son launcher.ini, comme l'onglet Réglages et le menu du jeu ; fermés pendant la partie.
   const fige = g.t2 && g.jeuEnCours ? 'disabled' : '';
