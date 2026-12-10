@@ -856,6 +856,19 @@ sealed class CoffreSauvegardes
         return new { ok = true, conteneur = conteneurNom, version = nouveau };
     }
 
+    // Garde une version du coffre pour les bancs (copie octet pour octet, vérifiée ; la version du jeu n'est pas touchée).
+    public object GarderPourBancs(Manifeste r, string id, string nom)
+    {
+        var donnees = Sauv.DossierDonnees(r) ?? throw new InvalidOperationException("Dossier de données introuvable.");
+        lock (verrou)
+        {
+            var e = Trouver(Sauv.Cle(donnees), id);
+            if (string.IsNullOrEmpty(e.Relatif)) throw new InvalidOperationException("Emplacement de la sauvegarde inconnu.");
+            if (FormatSauv.Empreinte(e.Dossier) != e.Empreinte) throw new IOException("La copie du coffre est abîmée : elle n'est pas gardée.");
+            return Depart.Garder(e.Dossier, e.Relatif, e.Titre, e.Conteneur, e.EnregistreLe, $"{r.Nom} {r.VersionLue()}".Trim(), nom);
+        }
+    }
+
     // ------------------------------------------------------------------ import (voir SauvegardesImport.cs)
     // Mémorise d'où vient une version écrite par un import, pour que le coffre la note « importée ».
     public void NoterImport(string conteneur, long version, string libelle)

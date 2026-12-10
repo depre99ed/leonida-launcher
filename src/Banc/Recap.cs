@@ -108,7 +108,7 @@ static class Recap
         int essais = cs.Max(c => c.Essais), releves = cs.Max(c => c.Releves);
         string ordre = string.Join(", ", Enumerable.Repeat(string.Join(", ", cs.Select(c => c.V.Id)), Math.Min(essais, 2)));
         int pose = Banc.Pose + Banc.Stabilisation;
-        return $"Each version ran {essais} time{(essais > 1 ? "s" : "")}, in turns ({ordre}). Each run: a copy of the same save is loaded, ~{pose} s to settle, " +
+        return $"Each version ran {essais} time{(essais > 1 ? "s" : "")}, in turns ({ordre}). Each run: a copy of the same save ({(string.IsNullOrEmpty(t.DepartNom) ? "most recent one" : t.DepartNom)}) is loaded, ~{pose} s to settle, " +
                $"then {Banc.DureeImmobile} s standing still and {Banc.DureeMarche} s walking, one reading per second" +
                (cs.All(c => c.Releves == releves) ? $" ({releves} readings per version)." : ".");
     }
@@ -278,7 +278,10 @@ static class Recap
         float y = 40;
         T.Ecrire("AUTOMATED PERFORMANCE TEST", M, y, 15, T3, true);
         y += 26;
-        T.Ecrire(Titre(cs), M, y, 40, T1, true);
+        // Titre sur une ligne : au-delà de ce qui tient, « N runners compared » (les noms sont dans le tableau).
+        var titre = Titre(cs);
+        if (T.G.MeasureString(titre, T.P(40, true)).Width > L - 2 * M) titre = $"{cs.Count} runners compared, fastest: {tete.Nom}";
+        T.Ecrire(titre, M, y, 40, T1, true);
         y += 60;
         y += T.Ecrire(Phrase(cs, tete), M, y, 21, T1, largeur: L - 2 * M);
         return y + 20;
@@ -307,10 +310,11 @@ static class Recap
 
     static void Courte(ResultatTest t, List<Chiffres> cs, Chiffres tete, List<(Chiffres c, string img)> caps, string chemin)
     {
-        const int H = 900;
+        // Une ligne par runner mesuré, sans limite : l'image grandit au-delà de cinq.
+        int lignes = cs.Count;
+        int H = 900 + Math.Max(0, lignes - 5) * 52;
         using var T = new Toile(H);
         float y = Entete(T, cs, tete);
-        int lignes = Math.Min(cs.Count, 5);
         float hautTableau = 48 + lignes * 52, bas = 200;
         y = Captures(T, caps, y + 4, Math.Min(280, H - y - 26 - 40 - hautTableau - bas));
 
@@ -420,7 +424,7 @@ static class Recap
 
     static void Complete(ResultatTest t, List<Chiffres> cs, Chiffres tete, List<(Chiffres c, string img)> caps, string chemin)
     {
-        using var T = new Toile(3000);
+        using var T = new Toile(3000 + (cs.Count - 1) / 5 * 1600);
         float y = Entete(T, cs, tete);
         y = Captures(T, caps, y + 4, 276);
 
@@ -443,39 +447,45 @@ static class Recap
             y += 130;
         }
 
-        // Tableau de toutes les mesures, une colonne par variante.
-        int n = Math.Min(cs.Count, 5);
-        float xLib = M, xCol0 = 600, lc = (L - M - xCol0) / n;
-        T.Trait(M, y, L - M, Filet);
-        y += 18;
-        T.Ecrire("ALL MEASUREMENTS", M, y, 15, T3, true);
-        for (int i = 0; i < n; i++)
+        // Cinq runners par tableau ; au-delà, les tableaux suivants s'empilent dessous.
+        for (int d0 = 0; d0 < cs.Count; d0 += 5)
         {
-            var c = cs[i];
-            float xd = xCol0 + lc * (i + 1);
-            T.Ecrire(c.Nom, xd, y - 2, 17, c == tete ? T1 : T2, true, droite: true);
-            if (c == tete) { var w = T.G.MeasureString(c.Nom, T.P(17, true)).Width; T.Trait(xd - w + 4, y + 26, xd, Accent, 2); }
-        }
-        y += 34;
-        foreach (var (section, lignes) in Tableau)
-        {
-            y += 14;
-            T.Ecrire(section, xLib, y, 14, T3, true);
-            y += 26;
-            foreach (var ln in lignes)
+            var bloc = cs.Skip(d0).Take(5).ToList();
+            // Tableau de toutes les mesures, une colonne par variante.
+            int n = bloc.Count;
+            float xLib = M, xCol0 = 600, lc = (L - M - xCol0) / n;
+            T.Trait(M, y, L - M, Filet);
+            y += 18;
+            T.Ecrire("ALL MEASUREMENTS", M, y, 15, T3, true);
+            for (int i = 0; i < n; i++)
             {
-                var vals = cs.Take(n).Select(ln.Valeur).ToList();
-                double? best = ln.Sens == 0 || vals.Count(v => v != null) < 2 ? null
-                    : ln.Sens > 0 ? vals.Where(v => v != null).Max() : vals.Where(v => v != null).Min();
-                T.Trait(M, y, L - M, Filet);
-                T.Ecrire(ln.Libelle, xLib, y + 9, 17, T2);
-                for (int i = 0; i < n; i++)
-                {
-                    bool meilleur = best != null && vals[i] != null && Math.Abs(vals[i].Value - best.Value) < 1e-9;
-                    T.Ecrire(ln.Texte(cs[i]), xCol0 + lc * (i + 1), y + 8, 18, meilleur ? T1 : T2, meilleur, droite: true);
-                }
-                y += 38;
+                var c = bloc[i];
+                float xd = xCol0 + lc * (i + 1);
+                T.Ecrire(c.Nom, xd, y - 2, 17, c == tete ? T1 : T2, true, droite: true);
+                if (c == tete) { var w = T.G.MeasureString(c.Nom, T.P(17, true)).Width; T.Trait(xd - w + 4, y + 26, xd, Accent, 2); }
             }
+            y += 34;
+            foreach (var (section, lignes) in Tableau)
+            {
+                y += 14;
+                T.Ecrire(section, xLib, y, 14, T3, true);
+                y += 26;
+                foreach (var ln in lignes)
+                {
+                    var vals = bloc.Select(ln.Valeur).ToList();
+                    double? best = ln.Sens == 0 || vals.Count(v => v != null) < 2 ? null
+                        : ln.Sens > 0 ? vals.Where(v => v != null).Max() : vals.Where(v => v != null).Min();
+                    T.Trait(M, y, L - M, Filet);
+                    T.Ecrire(ln.Libelle, xLib, y + 9, 17, T2);
+                    for (int i = 0; i < n; i++)
+                    {
+                        bool meilleur = best != null && vals[i] != null && Math.Abs(vals[i].Value - best.Value) < 1e-9;
+                        T.Ecrire(ln.Texte(bloc[i]), xCol0 + lc * (i + 1), y + 8, 18, meilleur ? T1 : T2, meilleur, droite: true);
+                    }
+                    y += 38;
+                }
+            }
+            y += 24;
         }
         y += 16;
         T.Ecrire("Brighter value = best of the row. Fps are base fps (before frame generation), averaged over every second measured; 5% low: 95% of the seconds were above it.",

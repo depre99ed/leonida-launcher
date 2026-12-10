@@ -418,6 +418,7 @@ input[type="range"].defaut::-webkit-slider-thumb { background: var(--t3); }
 
 .champ-test { padding: 0 0 28px; max-width: 760px; }
 .titre-champ { font-size: 13px; font-weight: 500; color: var(--t1); margin-bottom: 10px; display: flex; align-items: center; }
+.boutons-champ { margin-top: 8px; }
 .aide { font-size: 13px; color: var(--t2); margin-top: 8px; max-width: 760px; }
 .choix-liste { display: flex; flex-direction: column; gap: 2px; }
 .choix {

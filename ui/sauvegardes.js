@@ -73,6 +73,7 @@ function ligneSauv(v, jeuEnCours) {
     <span class="actions">
       <button class="btn discret petit epingle" data-a="sauvEpingler" data-id="${esc(v.id)}" data-k="sv-p-${esc(v.id)}" aria-pressed="${!!v.epingle}"
         title="${v.epingle ? 'Désépingler' : 'Épingler'}" aria-label="${v.epingle ? 'Désépingler' : 'Épingler'}">${ic('epingle', 16)}</button>
+      <button class="btn discret petit" data-a="sauvGarder" data-id="${esc(v.id)}" data-k="sv-g-${esc(v.id)}" title="Garder une copie pour partir de cette sauvegarde à chaque banc de test">Garder pour les bancs</button>
       ${bouton}
     </span>
   </div>`;
@@ -189,6 +190,21 @@ Object.assign(ACTIONS, {
       await rpc('sauvegardes.restaurer', { runner: ra().id, id: v.id });
       toast('Sauvegarde restaurée. Lance le jeu pour reprendre à ce moment-là.', 'ok');
       await chargerSauvegardes();
+    });
+  },
+  sauvGarder: async el => {
+    const v = trouverVersion(el.dataset.id);
+    if (!v) return;
+    const r = await dialogue({
+      titre: 'Garder pour les bancs',
+      texte: 'Une copie de cette sauvegarde est rangée à part : tous les bancs de test pourront partir de là, même si tu continues à jouer. Elle apparaît dans l\'onglet Tests, « Sauvegarde de départ ».',
+      html: `<div class="formulaire"><label>Nom<input class="champ" name="nom" type="text" spellcheck="false" value="${esc(v.titre)}"></label></div>`,
+      boutons: [{ l: 'Annuler' }, { l: 'Garder', cls: 'principal', v: 'ok', defaut: true }],
+    });
+    if (!r) return;
+    essayer(async () => {
+      await rpc('sauvegardes.garder', { runner: ra().id, id: v.id, nom: (r.champs?.nom || '').trim() || v.titre });
+      toast('Sauvegarde gardée pour les bancs.', 'ok');
     });
   },
   sauvImporter: () => importerOuvrir({ mode: 'auto' }),

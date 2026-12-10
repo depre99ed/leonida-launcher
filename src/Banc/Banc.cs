@@ -40,7 +40,8 @@ sealed class Banc
         if (Garde.JeuEnCours(h.Runners)) throw new InvalidOperationException("Le jeu tourne : ferme-le avant de lancer un test.");
         if (plan?.Variantes == null || plan.Variantes.Count == 0) throw new InvalidDataException("Rien à tester.");
         if (plan.Type != "auto" && plan.Variantes.Count < 2) throw new InvalidDataException("Il faut au moins deux choses à comparer.");
-        if (plan.Variantes.Count > 8) throw new InvalidDataException("8 variantes au plus par test.");
+        if (plan.Variantes.Count > 26) throw new InvalidDataException("26 variantes au plus par test.");
+        Manifeste.DossierJeuGlobal ??= h.DossierJeu();
         plan.Passages = Math.Clamp(plan.Passages, 1, 3);
 
         for (int i = 0; i < plan.Variantes.Count; i++)
@@ -49,6 +50,8 @@ sealed class Banc
             v.Id = ((char)('A' + i)).ToString();
             var r = h.Runner(v.Runner);
             if (r.MoteurTest() == null) throw new InvalidOperationException(Langue.T($"{r.Nom} ne peut pas être testé : ", $"{r.Nom} cannot be tested: ") + r.RaisonNonTestable());
+            // Vérifié avant de commencer : un runner qui ne trouverait pas le jeu ferait perdre tout le test au lieu d'échouer au bout de 30 min.
+            if (r.DossierDuJeu() == null) throw new InvalidOperationException(Langue.T($"{r.Nom} ne trouve pas le dossier du jeu : choisis-le dans l'onglet Runners.", $"{r.Nom} cannot find the game folder: pick it in the Runners tab."));
             v.Etiquette = string.IsNullOrWhiteSpace(v.Etiquette) ? r.Nom : v.Etiquette.Trim();
             v.Changements ??= new();
         }
@@ -57,6 +60,8 @@ sealed class Banc
         if (donnees == null || !File.Exists(Path.Combine(donnees, "7952987A", "settings.ini")))
             throw new FileNotFoundException($"Pas de sauvegarde ni de réglages à copier pour {sauve.Nom} : lance le jeu une fois avec ce runner.");
         if (h.DossierJeu() == null) throw new FileNotFoundException("Dossier du jeu introuvable.");
+        // Sauvegarde de départ : vérifiée avant de commencer (elle doit exister et se lire).
+        var departNom = Depart.Resoudre(donnees, plan.Depart)?.Nom;
 
         var debut = DateTime.Now;
         var nom = string.IsNullOrWhiteSpace(plan.Nom) ? string.Join(Langue.T(" contre ", " vs "), plan.Variantes.Select(v => v.Etiquette)) : plan.Nom.Trim();
@@ -69,7 +74,7 @@ sealed class Banc
         Courant = new ResultatTest
         {
             Id = id, Nom = nom, Type = plan.Type, Date = debut.ToString("o"), Etat = "encours", Passages = plan.Passages,
-            Pc = Pc.Infos(), TypesCoeurs = Capteurs.TypesCoeurs(), Sauvegarde = sauve.Id, SauvegardeNom = sauve.Nom,
+            Pc = Pc.Infos(), TypesCoeurs = Capteurs.TypesCoeurs(), Sauvegarde = sauve.Id, SauvegardeNom = sauve.Nom, DepartNom = departNom,
             Affichage = l > 0 ? Langue.T($"{l}×{hh} sans bordure", $"{l}×{hh} borderless") : null,
             Variantes = plan.Variantes.Select(v =>
             {
@@ -125,6 +130,8 @@ sealed class Banc
         {
             Etape("Copie de ta sauvegarde");
             CopierDossier(sauve.MoteurTest().Value.donnees, reference);
+            // Même départ pour tous les essais : seul l'emplacement choisi reste dans la copie (les vraies sauvegardes ne sont pas touchées).
+            if (!string.IsNullOrEmpty(plan.Depart)) Courant.DepartNom = Depart.Appliquer(reference, plan.Depart);
             var cadence = FrequenceDeBase(sauve);
 
             int total = plan.Passages * plan.Variantes.Count, numero = 0;

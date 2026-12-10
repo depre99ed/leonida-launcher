@@ -16,7 +16,8 @@ const TYPES_TEST = [
 
 Object.assign(S.tst, {
   vue: 'liste', liste: null, options: null, res: null, banc: null, regs: null, regsRunner: null,
-  f: { type: 'runners', runners: [], sauvegarde: null, runner: null, presets: [], reglage: null, a: null, b: null, passages: 2 },
+  f: { type: 'runners', runners: [], sauvegarde: null, runner: null, presets: [], reglage: null, a: null, b: null, passages: 2, depart: '' },
+  departs: null,
   cmp: { a: 'A', b: 'B', phase: 'immobile', pos: 50, reel: false, comp: 'immobile' },
 });
 
@@ -130,6 +131,49 @@ function blocBanc() {
   </div>`;
 }
 
+/* ---------- sauvegarde de départ ---------- */
+const dateDepart = iso => iso ? new Date(iso).toLocaleString(LOCALE, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : '';
+const sourceDepart = () => S.tst.f.type === 'runners' ? S.tst.f.sauvegarde : S.tst.f.runner;
+const departsPrets = () => S.tst.departs && S.tst.departs.runner === sourceDepart() && S.tst.departs.data ? S.tst.departs.data : null;
+
+async function chargerDeparts() {
+  const src = sourceDepart();
+  if (!src || (S.tst.departs && S.tst.departs.runner === src)) return;
+  S.tst.departs = { runner: src, data: null };
+  let data = { emplacements: [], gardees: [] };
+  try { data = await rpc('tests.departs', { runner: src }); } catch { /* liste vide : « la plus récente » reste possible */ }
+  if (S.tst.departs && S.tst.departs.runner === src) S.tst.departs.data = data;
+  const f = S.tst.f;
+  if (f.depart && ![...data.emplacements, ...data.gardees].some(x => x.id === f.depart)) f.depart = '';
+  if (S.onglet === 'tests') rendre();
+}
+
+function departChoisi() {
+  const d = departsPrets();
+  const id = S.tst.f.depart;
+  if (!id || !d) return null;
+  return d.emplacements.find(x => x.id === id) || d.gardees.find(x => x.id === id) || null;
+}
+
+function libelleDepart() {
+  const x = departChoisi();
+  if (!x) return 'La plus récente (comme avant)';
+  return x.nom ? x.nom : x.titre;
+}
+
+function champDepart() {
+  const f = S.tst.f;
+  essayer(chargerDeparts);
+  const x = departChoisi();
+  const gardee = !!(x && x.nom);
+  const actions = x ? `<div class="boutons-champ">${gardee
+    ? `<button class="btn discret petit" data-a="oublierDepart" data-k="dp-o">Retirer des sauvegardes gardées</button>`
+    : `<button class="btn discret petit" data-a="garderDepart" data-k="dp-g" ${S.jeu.enCours ? 'disabled' : ''}>Garder pour les bancs</button>`}</div>` : '';
+  return champ('Sauvegarde de départ',
+    `<button class="liste large" data-a="listeDepart" data-k="ld" ${departsPrets() ? '' : 'disabled'}><span>${esc(libelleDepart())}</span>${ic('bas', 14)}</button>${actions}`,
+    'Tous les essais partent de la même sauvegarde : la copie du test ne garde que celle-ci, pour que le jeu la charge forcément. Tes vraies sauvegardes ne sont jamais touchées.');
+}
+
 /* ---------- nouveau test ---------- */
 function vueNouveauTest() {
   const o = S.tst.options;
@@ -224,6 +268,7 @@ function formulaireTest() {
       }
     }
   }
+  h += champDepart();
   h += champ('Précision', `<div class="segments" role="group" aria-label="Passages">${[[1, '1 passage · rapide'], [2, '2 passages · fiable'], [3, '3 passages · très fiable']].map(([n, l]) =>
     `<button data-a="passagesTest" data-n="${n}" data-k="pt-${n}" aria-pressed="${f.passages === n}">${l}</button>`).join('')}</div>`,
     'Au même endroit, deux mesures varient d\'environ ±2 fps. Avec plusieurs passages, joués en alternance (A, B, A, B), un écart se distingue du hasard.');
@@ -236,7 +281,9 @@ function formulaireTest() {
     const ro = runnerOpt(x.runner);
     return `<div class="choix"><span class="lettre" style="--c:${couleur(i)}">${String.fromCharCode(65 + i)}</span><span class="txt">${esc(nomRunnerOpt(ro))}${x.etiquette && x.etiquette !== nomRunnerOpt(ro) ? `<span class="sous"> · ${esc(x.etiquette)}</span>` : ''}</span></div>`;
   }).join('')}</div></div>` : '';
-  h += recap + `<div class="lancer-test">
+  const srcR = runnerOpt(sourceDepart());
+  const resume = v.length && srcR ? `<p class="aide">${esc(`Sauvegarde : ${libelleDepart()} · Réglages : ceux de ${nomRunnerOpt(srcR)} pour tous`)}</p>` : '';
+  h += recap.replace(/<\/div><\/div>$/, `</div>${resume}</div>`) + `<div class="lancer-test">
     <div><div class="resume-test">${essais ? `${plur(essais, 'essai')} · environ ${min} min` : '—'}</div>
       <p class="aide">${esc(bloque || `Chaque essai : chargement, ${o.dureesPhases?.immobile || 45} s immobile caméra tournée vers le décor, ${o.dureesPhases?.marche || 45} s en marchant, deux captures. Le PC doit rester libre.`)}</p></div>
     <button class="btn principal" data-a="lancerTest" data-k="lt" ${bloque ? 'disabled' : ''}>Lancer le test</button>
@@ -256,7 +303,7 @@ function vueResultat() {
     </div>` : ''}</div>`;
   if (!t) return `<section class="page">${tete}<div class="vide">Lecture…</div></section>`;
   const V = t.variantes || [];
-  const meta = [quand(t.date), plur(t.passages, 'passage') + ' par variante', t.affichage, t.sauvegardeNom ? `copie de la sauvegarde de ${t.sauvegardeNom}` : ''].filter(Boolean).join(' · ');
+  const meta = [quand(t.date), plur(t.passages, 'passage') + ' par variante', t.affichage, t.sauvegardeNom ? `copie de la sauvegarde de ${t.sauvegardeNom}` : '', t.departNom ? `départ : ${t.departNom}` : ''].filter(Boolean).join(' · ');
   const etat = t.etat === 'encours' ? `<div class="bandeau"><span class="point attente"></span>Test en cours : les résultats se remplissent au fil des essais.</div>`
     : t.etat === 'annule' ? `<div class="bandeau"><span class="point"></span>Test annulé : résultats partiels.</div>`
     : t.etat === 'echec' ? `<div class="bandeau"><span class="point err"></span>${esc(t.erreur || 'Le test n\'a pas abouti.')}</div>` : '';
@@ -462,8 +509,56 @@ Object.assign(ACTIONS, {
     S.tst.f.presets = l.includes(id) ? l.filter(x => x !== id) : [...l, id];
     rendre();
   },
+  listeDepart: el => {
+    const d = departsPrets();
+    if (!d) return;
+    const items = [{ l: 'La plus récente (comme avant)', id: '', coche: !S.tst.f.depart }];
+    if (d.emplacements.length) {
+      items.push({ sep: true }, { titre: 'Emplacements du jeu' });
+      d.emplacements.forEach(e => items.push({ l: e.titre, sous: `${e.conteneur} · ${dateDepart(e.enregistreLe)}`, id: e.id, coche: S.tst.f.depart === e.id }));
+    }
+    if (d.gardees.length) {
+      items.push({ sep: true }, { titre: 'Gardées pour les bancs' });
+      d.gardees.forEach(g => items.push({ l: g.nom, sous: dateDepart(g.date), id: g.id, coche: S.tst.f.depart === g.id }));
+    }
+    ouvrirMenu(el, items, it => { S.tst.f.depart = it.id; rendre(); });
+  },
+  garderDepart: async () => {
+    const x = departChoisi();
+    if (!x || x.nom) return;
+    const r = await dialogue({
+      titre: 'Garder pour les bancs',
+      texte: 'Une copie de cet emplacement est rangée à part : tu pourras partir de la même sauvegarde pour tous les bancs futurs, même si tu continues à jouer.',
+      html: `<div class="formulaire"><label>Nom<input class="champ" name="nom" type="text" spellcheck="false" value="${esc(x.titre)}"></label></div>`,
+      boutons: [{ l: 'Annuler' }, { l: 'Garder', cls: 'principal', v: 'ok', defaut: true }],
+    });
+    if (!r) return;
+    essayer(async () => {
+      const res = await rpc('tests.garder', { runner: sourceDepart(), depart: x.id, nom: (r.champs?.nom || '').trim() || x.titre });
+      S.tst.departs = null;
+      S.tst.f.depart = res.id;
+      await chargerDeparts();
+      toast('Sauvegarde gardée pour les bancs.', 'ok');
+    });
+  },
+  oublierDepart: async () => {
+    const x = departChoisi();
+    if (!x || !x.nom) return;
+    const r = await dialogue({
+      titre: 'Retirer cette sauvegarde ?',
+      texte: `« ${x.nom} » ne sera plus proposée pour les bancs. Tes vraies sauvegardes ne changent pas.`,
+      boutons: [{ l: 'Annuler', defaut: true }, { l: 'Retirer', cls: 'danger', v: 'ok' }],
+    });
+    if (!r) return;
+    essayer(async () => {
+      await rpc('tests.oublierDepart', { depart: x.id });
+      S.tst.f.depart = '';
+      S.tst.departs = null;
+      await chargerDeparts();
+    });
+  },
   listeSauvegarde: el => ouvrirMenu(el, S.tst.options.runners.map(r => ({ l: nomRunnerOpt(r), id: r.id, coche: r.id === S.tst.f.sauvegarde, desactive: !r.testable, sous: r.testable ? '' : (r.raison || 'moteur introuvable') })),
-    it => { S.tst.f.sauvegarde = it.id; rendre(); }),
+    it => { S.tst.f.sauvegarde = it.id; S.tst.f.depart = ''; rendre(); }),
   listeRunnerTest: el => ouvrirMenu(el, S.tst.options.runners.map(r => ({ l: nomRunnerOpt(r), id: r.id, coche: r.id === S.tst.f.runner, desactive: !r.testable, sous: r.testable ? '' : (r.raison || 'moteur introuvable') })),
     it => {
       const f = S.tst.f;
@@ -506,7 +601,7 @@ Object.assign(ACTIONS, {
     });
     if (!r) return;
     essayer(async () => {
-      const plan = { type: f.type, passages: f.passages, sauvegarde: f.type === 'runners' ? f.sauvegarde : f.runner, variantes: v };
+      const plan = { type: f.type, passages: f.passages, sauvegarde: f.type === 'runners' ? f.sauvegarde : f.runner, depart: f.depart || '', variantes: v };
       const res = await rpc('tests.lancer', { plan });
       S.tst.banc = { enCours: true, id: res.id, texte: 'Préparation' };
       S.tst.vue = 'liste';

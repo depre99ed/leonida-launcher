@@ -33,6 +33,33 @@ static class Program
             return;
         }
 
+        // --preparer-sauvegarde <données source> <départ> <dossier de sortie> [racine des sauvegardes gardées] :
+        // copie les données puis ne garde que la sauvegarde de départ choisie (vérification, sans lancer le jeu).
+        int ps = Array.IndexOf(args, "--preparer-sauvegarde");
+        if (ps >= 0 && ps + 3 < args.Length)
+        {
+            try
+            {
+                var sortie = args[ps + 3];
+                var source = args[ps + 1];
+                if (args[ps + 2].StartsWith("garder:", StringComparison.Ordinal))      // garder:<emp:…>|<nom>
+                {
+                    var morceaux = args[ps + 2][7..].Split('|', 2);
+                    Directory.CreateDirectory(sortie);
+                    var res = Depart.GarderEmplacement(source, morceaux[0], morceaux[1], "essai", ps + 4 < args.Length ? args[ps + 4] : null);
+                    File.WriteAllText(Path.Combine(sortie, "depart.txt"), System.Text.Json.JsonSerializer.Serialize(res), Json.Utf8);
+                    return;
+                }
+                foreach (var d in Directory.GetDirectories(source, "*", SearchOption.AllDirectories)) Directory.CreateDirectory(Path.Combine(sortie, Path.GetRelativePath(source, d)));
+                Directory.CreateDirectory(sortie);
+                foreach (var f in Directory.GetFiles(source, "*", SearchOption.AllDirectories)) File.Copy(f, Path.Combine(sortie, Path.GetRelativePath(source, f)), true);
+                var nom = Depart.Appliquer(sortie, args[ps + 2], ps + 4 < args.Length ? args[ps + 4] : null);
+                File.WriteAllText(Path.Combine(sortie, "depart.txt"), "départ : " + (nom ?? "la plus récente"), Json.Utf8);
+            }
+            catch (Exception ex) { File.WriteAllText(Path.Combine(args[ps + 3], "depart.txt"), "ERREUR : " + ex.Message, Json.Utf8); }
+            return;
+        }
+
         // --test <plan.json> : lance un test automatique sans fenêtre et attend sa fin (vérification).
         int t = Array.IndexOf(args, "--test");
         if (t >= 0 && t + 1 < args.Length)

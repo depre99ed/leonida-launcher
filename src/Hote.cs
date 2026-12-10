@@ -23,6 +23,8 @@ sealed partial class Hote
         Suivi = new Suivi(this);
         Banc = new Banc(this);
         Manifeste.DossierJeuGlobal = Etat.DossierJeu;
+        // Pas de dossier du jeu choisi dans le launcher : celui qu'un runner connaît déjà (son game-dir.txt), pour les runners qui n'en ont pas (ex. VODKA).
+        Manifeste.DossierJeuGlobal ??= Runners.Select(r => r.DossierDuJeu()).FirstOrDefault(d => d != null);
         Langue.Definir(Etat.Langue);
     }
 
@@ -284,6 +286,21 @@ sealed partial class Hote
                 if (plan.Type == "auto") plan = PlanAuto(Json.S(p, "runner"));
                 return Banc.Lancer(plan);
             }
+            case "tests.departs":
+            {
+                var r = Runner(Json.S(p, "runner"));
+                return Depart.Lister(r.MoteurTest()?.donnees ?? Sauv.DossierDonnees(r));
+            }
+            case "tests.garder":
+            {
+                if (Garde.JeuEnCours(Runners)) throw new InvalidOperationException(Langue.T("Le jeu tourne : ferme-le avant de garder une sauvegarde.", "The game is running: close it before keeping a save."));
+                var r = Runner(Json.S(p, "runner"));
+                var donnees = r.MoteurTest()?.donnees ?? Sauv.DossierDonnees(r) ?? throw new InvalidOperationException("Dossier de données introuvable.");
+                var depart = Json.S(p, "depart");
+                var nom = Json.S(p, "nom");
+                return Depart.GarderEmplacement(donnees, depart, nom, $"{r.Nom} {r.VersionLue()}".Trim());
+            }
+            case "tests.oublierDepart": Depart.Oublier(Json.S(p, "depart")); return null;
             case "tests.annuler": Banc.Annuler(); return null;
             case "tests.lister": return Banc.Lister();
             case "tests.lire": return Banc.Lire(Json.S(p, "id"));

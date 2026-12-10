@@ -7,6 +7,7 @@ sealed class PlanTest
     public string Nom, Type;                      // runners | configs | reglage | balayage | auto
     public int Passages = 2;
     public string Sauvegarde;                     // runner dont la sauvegarde et les réglages servent de base
+    public string Depart;                         // sauvegarde de départ : vide = la plus récente · emp:<conteneur> · gardee:<id>
     public List<VarianteTest> Variantes = new();
     public bool AppliquerMeilleur;                // test du premier lancement : applique la meilleure config
 }
@@ -71,7 +72,7 @@ sealed class Verdict
 
 sealed class ResultatTest
 {
-    public string Id, Nom, Type, Date, Fin, Etat, Erreur, Sauvegarde, SauvegardeNom, Affichage;
+    public string Id, Nom, Type, Date, Fin, Etat, Erreur, Sauvegarde, SauvegardeNom, DepartNom, Affichage;
     public int Passages;
     public object Pc;
     public string[] TypesCoeurs;                   // « P » ou « E » par cœur logique (processeurs hybrides)

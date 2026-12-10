@@ -127,6 +127,13 @@ sealed partial class Hote
             case "sauvegardes.epingler":
                 Coffre.Epingler(Runner(Json.S(p, "runner")), Json.S(p, "id"), p?["epingle"]?.GetValue<bool>() ?? false);
                 return null;
+            case "sauvegardes.garder":
+            {
+                var r = Runner(Json.S(p, "runner"));
+                var id = Json.S(p, "id");
+                var nom = Json.S(p, "nom");
+                return await Task.Run(() => Coffre.GarderPourBancs(r, id, nom));
+            }
             case "sauvegardes.restaurer":
             {
                 var r = Runner(Json.S(p, "runner"));
