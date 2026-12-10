@@ -95,6 +95,18 @@ sealed partial class Hote
             Progres("detection", "Reconnaissance du runner");
             var origine = t != null ? new Origine { Type = t.Type, Lien = t.Url, Depot = t.Depot, Version = t.Version, Fichier = t.Nom }
                 : new Origine { Type = "fichier", Lien = local, Fichier = Path.GetFileName(local) };
+            await Task.Run(() => Installation.DeballerArchivesInternes(cible), ct);
+            if (!Installation.ContientProgramme(cible) && Installation.DepotDuSource(cible) is string depot)
+            {
+                // Le code source d'un dépôt GitHub : on installe le programme de sa dernière version publiée.
+                var choix = (await Installation.Github(depot, null, ct)).First();
+                Progres("telechargement", $"Code source de {depot} : téléchargement de {choix.Nom}", 0, choix.Taille);
+                var a2 = await Installation.Telecharger(choix, temp, (lu, total) => Progres("telechargement", $"Téléchargement de {choix.Nom}", lu, total), ct);
+                Directory.Delete(cible, true);
+                await Task.Run(() => Installation.Decompresser(a2, cible), ct);
+                await Task.Run(() => Installation.DeballerArchivesInternes(cible), ct);
+                origine = new Origine { Type = "github", Lien = choix.Url, Depot = depot, Version = choix.Version, Fichier = choix.Nom };
+            }
             var (m, texte) = Installation.Reconnaitre(cible, nom, origine);
             m.Id = id;
             m.Nom = nom;

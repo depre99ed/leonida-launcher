@@ -52,6 +52,24 @@ static class Program
             return;
         }
 
+        // --detecter <dossier> <sortie> : archives internes, dépôt du code source et programme reconnus (vérification de l'import).
+        int dt = Array.IndexOf(args, "--detecter");
+        if (dt >= 0 && dt + 2 < args.Length)
+        {
+            string r;
+            try
+            {
+                Installation.DeballerArchivesInternes(args[dt + 1]);
+                var depot = Installation.DepotDuSource(args[dt + 1]);
+                r = "dépôt du source : " + (depot ?? "aucun") + "\n";
+                if (Installation.ContientProgramme(args[dt + 1])) { var (m, txt) = Installation.Reconnaitre(args[dt + 1], "essai", null); r += $"programme : {m.Exe ?? m.Installation} ({m.Type})\n{txt}"; }
+                else r += "aucun programme";
+            }
+            catch (Exception ex) { r = "ERREUR : " + ex.Message; }
+            File.WriteAllText(args[dt + 2], r, Json.Utf8);
+            return;
+        }
+
         // --versions <sortie> <a> <b> ... : pour chaque paire, « a » est-elle plus récente que « b » ? (vérification de Versions)
         int vs = Array.IndexOf(args, "--versions");
         if (vs >= 0 && vs + 1 < args.Length)

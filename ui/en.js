@@ -319,6 +319,7 @@ window.TRAD_EN = {
     "Ce lien mène à une page web, pas à un fichier. Colle le lien de téléchargement direct.": "This link leads to a web page, not a file. Paste the direct download link.",
     "Le site a renvoyé une page web au lieu du fichier (lien expiré ou protégé).": "The site sent back a web page instead of the file (expired or protected link).",
     "Aucun programme trouvé dans ce fichier.": "No program found in this file.",
+    "Aucun programme trouvé dans ce fichier. Si c'est le code source d'un runner, importe plutôt le fichier publié sur sa page Releases (ou colle le lien GitHub du dépôt).": "No program found in this file. If it is a runner's source code, import the file published on its Releases page instead (or paste the repository's GitHub link).",
     "Dossier du jeu introuvable : choisis-le dans l'onglet Runners.": "Game folder not found: choose it in the Runners tab.",
     "Le jeu tourne : ferme-le avant de changer les réglages (le menu F10 réécrit ces fichiers).": "The game is running: close it before changing settings (the F10 menu rewrites these files).",
     "Entrée d'historique introuvable.": "History entry not found.",

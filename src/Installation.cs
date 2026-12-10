@@ -260,6 +260,58 @@ static class Installation
         throw new InvalidDataException($"Format non pris en charge : {ext} (zip, 7z, rar ou exe).");
     }
 
+    // ---------------------------------------------------------------- archives dans l'archive, code source
+    // Vrai si le dossier contient un programme (.exe hors installateurs).
+    public static bool ContientProgramme(string dossier) =>
+        Directory.Exists(dossier) && Directory.EnumerateFiles(dossier, "*.exe", SearchOption.AllDirectories)
+            .Any(f => !Regex.IsMatch(Path.GetFileName(f), @"unins|setup|vc_?redist|crash|update", RegexOptions.IgnoreCase));
+
+    // Une archive dans l'archive (ex. un zip qui contient vodka-win64.zip) : décompressée sur place, deux niveaux au plus.
+    public static void DeballerArchivesInternes(string dossier)
+    {
+        for (int niveau = 0; niveau < 2 && !ContientProgramme(dossier); niveau++)
+        {
+            var archives = Directory.GetFiles(dossier, "*.*", SearchOption.AllDirectories)
+                .Where(f => Regex.IsMatch(f, @"\.(zip|7z|rar)$", RegexOptions.IgnoreCase)).ToList();
+            if (archives.Count == 0) return;
+            foreach (var a in archives)
+            {
+                try { Decompresser(a, Path.Combine(Path.GetDirectoryName(a), Path.GetFileNameWithoutExtension(a))); }
+                catch (Exception ex) { Journal.Ecrire(ex, "archive interne " + a); }
+            }
+        }
+    }
+
+    // Le code source d'un dépôt GitHub (sans programme) : « propriétaire/dépôt » lu dans .git/config, puis dans le README,
+    // pour aller chercher le programme publié dans ses releases. Null si rien n'est reconnu.
+    public static string DepotDuSource(string dossier)
+    {
+        if (!Directory.Exists(dossier) || ContientProgramme(dossier)) return null;
+        var rx = new Regex(@"github\.com[/:]([A-Za-z0-9_.-]+)/([A-Za-z0-9_.-]+?)(?:\.git)?(?:[/\s)#?""']|$)", RegexOptions.IgnoreCase);
+        // Nom du dossier de l'archive GitHub « vodka-main » → « vodka » : le dépôt de ce nom passe avant les autres liens.
+        var racine = dossier;
+        while (Directory.GetFiles(racine).Length == 0 && Directory.GetDirectories(racine).Length == 1) racine = Directory.GetDirectories(racine)[0];
+        var nomDossier = Regex.Replace(Path.GetFileName(racine), @"-(main|master|[0-9a-f]{7,40})$", "", RegexOptions.IgnoreCase);
+        // .git/config d'abord ; sinon un lien vers un dépôt du même nom que le dossier, dans les fichiers texte du source.
+        // Pas de nom correspondant : null (mieux vaut un message clair qu'un mauvais dépôt).
+        foreach (var f in Directory.GetFiles(dossier, "config", SearchOption.AllDirectories).Where(f => Path.GetFileName(Path.GetDirectoryName(f)) == ".git"))
+        {
+            string texte; try { texte = File.ReadAllText(f); } catch { continue; }
+            var m = rx.Match(texte);
+            if (m.Success) return $"{m.Groups[1].Value}/{m.Groups[2].Value}";
+        }
+        var fichiers = Directory.EnumerateFiles(dossier, "*.*", SearchOption.AllDirectories)
+            .Where(f => Regex.IsMatch(f, @"\.(md|toml|json|rs|ts|js|txt|yml|yaml)$", RegexOptions.IgnoreCase) && !Regex.IsMatch(f, @"\\(node_modules|target|\.git)\\", RegexOptions.IgnoreCase))
+            .OrderBy(f => f.Count(c => c == '\\')).Take(3000);
+        foreach (var f in fichiers)
+        {
+            string texte; try { if (new FileInfo(f).Length > 2_000_000) continue; texte = File.ReadAllText(f); } catch { continue; }
+            foreach (Match m in rx.Matches(texte))
+                if (m.Groups[2].Value.Equals(nomDossier, StringComparison.OrdinalIgnoreCase)) return $"{m.Groups[1].Value}/{m.Groups[2].Value}";
+        }
+        return null;
+    }
+
     // ---------------------------------------------------------------- détection
     // Trouve ce qui a été installé : une installation LARP (bin\T2sDaddy.exe ou bin\larp.exe) ou un programme.
     public static (Manifeste m, string texte) Reconnaitre(string dossier, string nomPropose, Origine o)
@@ -280,8 +332,8 @@ static class Installation
         }
         var exe = Directory.GetFiles(racine, "*.exe", SearchOption.AllDirectories)
             .Where(f => !Regex.IsMatch(Path.GetFileName(f), @"unins|setup|vc_?redist|crash|update", RegexOptions.IgnoreCase))
-            .OrderBy(f => f.Count(c => c == '\\')).ThenByDescending(f => new FileInfo(f).Length).FirstOrDefault()
-            ?? throw new InvalidOperationException("Aucun programme trouvé dans ce fichier.");
+            .OrderBy(f => f.Count(c => c == '\\')).ThenBy(f => Regex.IsMatch(Path.GetFileName(f), "launcher|gui", RegexOptions.IgnoreCase) ? 1 : 0).ThenByDescending(f => new FileInfo(f).Length).FirstOrDefault()
+            ?? throw new InvalidOperationException("Aucun programme trouvé dans ce fichier. Si c'est le code source d'un runner, importe plutôt le fichier publié sur sa page Releases (ou colle le lien GitHub du dépôt).");
         var (prop, texte) = Detection.Analyser(exe);
         prop.Nom = string.IsNullOrWhiteSpace(nomPropose) ? prop.Nom : nomPropose;
         prop.Origine = o;
